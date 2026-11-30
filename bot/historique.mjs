@@ -22,7 +22,12 @@ async function json(url, headers = {}) {
 }
 
 const h = process.env.COINGECKO_API_KEY ? { 'x-cg-demo-api-key': process.env.COINGECKO_API_KEY } : {};
-const marches = await json(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&order=market_cap_desc&per_page=${CONFIG.univers}&page=1`, h);
+// On prend large (500 premières) pour pouvoir aussi tester les cryptos moins connues
+const marches = [];
+for (const page of [1, 2]) {
+  marches.push(...await json(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&order=market_cap_desc&per_page=250&page=${page}`, h));
+  await attendre(3000);
+}
 const paires = (await json('https://api.kraken.com/0/public/AssetPairs')).result;
 const alias = { XBT: 'BTC', XDG: 'DOGE' };
 const parSymbole = {};
