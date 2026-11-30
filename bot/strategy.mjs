@@ -41,8 +41,34 @@ export function analyser(c) {
   const d24 = pct(c.price_change_percentage_24h_in_currency);
   const d7 = pct(c.price_change_percentage_7d_in_currency);
   const d30 = pct(c.price_change_percentage_30d_in_currency);
-  const score = d7 == null || d30 == null ? null : 0.5 * d7 + 0.3 * Math.min(d30, 1.5) + 0.2 * (d24 ?? 0);
-  return { d24, d7, d30, auDessusMoyenne, score };
+  let score = d7 == null || d30 == null ? null : 0.5 * d7 + 0.3 * Math.min(d30, 1.5) + 0.2 * (d24 ?? 0);
+  // Volatilité journalière : fournie (historique) ou estimée sur les prix horaires des 7 derniers jours
+  let volJour = c.volJour ?? null;
+  if (volJour == null && spark.length > 48) {
+    const r = spark.slice(1).map((x, i) => Math.log(x / spark[i]));
+    const m = moyenne(r);
+    volJour = Math.sqrt(moyenne(r.map((x) => (x - m) ** 2)) * 24);
+  }
+  if (score != null && CONFIG.scoreAjusteVol && volJour > 0) score /= Math.max(volJour, 0.02);
+  return { d24, d7, d30, auDessusMoyenne, score, volJour };
+}
+
+// Distance du stop-loss : fixe par catégorie, ou adaptée à l'agitation de la crypto (méthode "ATR" des pros)
+export function distanceStop(cat, a) {
+  const sv = CONFIG.stopVolatilite;
+  if (!sv || !(a?.volJour > 0)) return cat.stopLoss;
+  return Math.min(sv.max, Math.max(sv.min, sv.k * a.volJour));
+}
+
+// Marché baissier ? 'court' : Bitcoin sous sa moyenne 7 j ET en baisse sur 30 j. Sinon : Bitcoin sous sa moyenne de N jours.
+export function marcheEnBaisse(btc) {
+  if (!btc) return false;
+  const f = CONFIG.filtreMarche ?? 'court';
+  if (f === 'aucun') return false;
+  const ma = typeof f === 'number' ? btc.moyennes?.[f] : null;
+  if (ma) return btc.current_price < ma;
+  const a = analyser(btc);
+  return a.auDessusMoyenne != null && a.auDessusMoyenne < 0 && (a.d30 ?? 0) < 0;
 }
 
 export function eligible(c) {
@@ -124,8 +150,7 @@ export async function passage(etat, marches, now, executer, autorises = null) {
     log(etat, now, `Disjoncteur : le portefeuille a perdu ${Math.round(CONFIG.disjoncteur * 100)} % depuis son plus haut. Pause des achats pendant ${CONFIG.pauseDisjoncteurH} h.`);
   }
   const enPause = etat.pauseJusqua && Date.parse(etat.pauseJusqua) > now;
-  const btcA = btc ? analyser(btc) : null;
-  const marcheBaissier = btcA && btcA.auDessusMoyenne != null && btcA.auDessusMoyenne < 0 && (btcA.d30 ?? 0) < 0;
+  const marcheBaissier = marcheEnBaisse(btc);
   etat.climat = marcheBaissier ? 'baissier' : 'normal';
 
   // 3) Achats
@@ -143,12 +168,13 @@ export async function passage(etat, marches, now, executer, autorises = null) {
 
   if (!enPause && !marcheBaissier) {
     let achats = 0;
-    for (const { c } of candidats) {
+    for (const { c, a } of candidats) {
       if (achats >= CONFIG.maxAchatsParPassage || Object.keys(etat.positions).length >= CONFIG.maxPositions) break;
       const cat = categorieDe(c.market_cap_rank);
+      const dist = distanceStop(cat, a);
       const total = valeurPortefeuille(etat, prix);
       const exposePetites = Object.values(etat.positions).filter((p) => p.categorie === 'petite').reduce((s, p) => s + p.quantite * p.dernierPrix, 0);
-      let montant = Math.min(total * CONFIG.maxParPosition, (total * CONFIG.risqueParTrade) / cat.stopLoss);
+      let montant = Math.min(total * CONFIG.maxParPosition, (total * CONFIG.risqueParTrade) / dist);
       if (cat.nom === 'petite') montant = Math.min(montant, total * CONFIG.maxPetites - exposePetites);
       montant = Math.min(montant, etat.cash - total * CONFIG.reserveMin);
       if (montant < 50) continue;
@@ -158,12 +184,11 @@ export async function passage(etat, marches, now, executer, autorises = null) {
       if (r.coutTotal != null) montant = r.coutTotal; // en réel : le montant vraiment dépensé
       etat.cash -= montant;
       etat.fraisTotal += r.frais;
-      const p = { id: c.id, symbole: c.symbol, nom: c.name, categorie: cat.nom, rang: c.market_cap_rank, date: new Date(now).toISOString(), prixAchat: r.prixExecute, quantite: r.quantite, cout: montant, plusHaut: r.prixExecute, dernierPrix: c.current_price, stopLoss: r.prixExecute * (1 - cat.stopLoss), glissement: cat.glissement };
+      const p = { id: c.id, symbole: c.symbol, nom: c.name, categorie: cat.nom, rang: c.market_cap_rank, date: new Date(now).toISOString(), prixAchat: r.prixExecute, quantite: r.quantite, cout: montant, plusHaut: r.prixExecute, dernierPrix: c.current_price, stopLoss: r.prixExecute * (1 - dist), glissement: cat.glissement };
       etat.positions[c.id] = p;
-      const a = analyser(c);
       const raison = `tendance forte : ${fmtPct(a.d7)} sur 7 jours, ${fmtPct(a.d30)} sur 30 jours`;
       etat.trades.unshift({ t: p.date, idOrdre: r.idOrdre || `achat-${now}-${c.id}`, cote: 'achat', id: c.id, symbole: c.symbol, nom: c.name, categorie: cat.nom, prix: r.prixExecute, quantite: r.quantite, montant, frais: r.frais, raison });
-      log(etat, now, `Achat de ${c.name} (${c.symbol.toUpperCase()}) pour ${fmtEur(montant)}, crypto ${cat.nom}. Raison : ${raison}. Stop-loss à -${Math.round(cat.stopLoss * 100)} %.`);
+      log(etat, now, `Achat de ${c.name} (${c.symbol.toUpperCase()}) pour ${fmtEur(montant)}, crypto ${cat.nom}. Raison : ${raison}. Stop-loss à -${Math.round(dist * 100)} %.`);
       achats++;
     }
   }
