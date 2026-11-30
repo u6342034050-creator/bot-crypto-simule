@@ -1,6 +1,6 @@
 // Télécharge l'historique quotidien réel (Kraken, en euros) des cryptos suivies par le bot, pour les tests sur le passé.
 // Lancé à la main depuis GitHub (workflow "Historique pour tests"). Résultat : docs/backtest/historique.json
-import { writeFile } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 import { CONFIG } from './config.mjs';
 import { eligible } from './strategy.mjs';
 
@@ -51,5 +51,6 @@ for (const c of marches.sort((a, b) => a.market_cap_rank - b.market_cap_rank)) {
     console.log(sym, jours.length, 'jours');
   } catch (e) { console.log(sym, 'ignoré :', e.message); }
 }
+await mkdir(new URL('../docs/backtest/', import.meta.url), { recursive: true });
 await writeFile(new URL('../docs/backtest/historique.json', import.meta.url), JSON.stringify({ cree: new Date().toISOString(), source: 'Kraken OHLC quotidien (EUR) + rangs CoinGecko du jour', coins }));
 console.log(coins.length, 'cryptos enregistrées');
