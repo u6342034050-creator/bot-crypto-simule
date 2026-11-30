@@ -1,28 +1,48 @@
 // Passage en ARGENT RÉEL sur Kraken. Éteint par défaut.
-// Il ne s'allume que si TOUS ces feux verts sont là (posés par Chris lui-même) :
-//  - secrets GitHub : MODE=reel, CONFIRMATION_REEL=JE_COMPRENDS_LES_RISQUES, PLAFOND_REEL (en euros),
-//    KRAKEN_API_KEY et KRAKEN_API_SECRET (clé SANS droit de retrait)
-//  - l'interrupteur de l'onglet Crypto du centre financier sur "Réel" (s'il est joignable)
+// Il ne s'allume que si :
+//  - Chris a posé lui-même les secrets GitHub KRAKEN_API_KEY, KRAKEN_API_SECRET (clé SANS droit de retrait)
+//    et PLAFOND_REEL (en euros),
+//  - la date CONFIG.activationReel est passée ET le test fictif est réussi à cette date (décision gardée
+//    dans docs/data/activation.json, prise une seule fois).
 // Le bot ne dépense jamais plus que PLAFOND_REEL et ne vend que les cryptos qu'il a lui-même achetées.
 import { readFile, writeFile } from 'node:fs/promises';
+import { CONFIG } from './config.mjs';
 import { etatInitial, passage, deposer } from './strategy.mjs';
 import { pairesEur, soldes, soldeEur, guichetKraken } from './kraken.mjs';
 
 const FICHIER = new URL('../docs/data/state-reel.json', import.meta.url);
 
-export function feuxRouges(centre) {
+const ACTIVATION = new URL('../docs/data/activation.json', import.meta.url);
+
+export function feuxRouges() {
   const r = [];
-  if (process.env.MODE !== 'reel') r.push('secret MODE absent');
-  if (process.env.CONFIRMATION_REEL !== 'JE_COMPRENDS_LES_RISQUES') r.push('confirmation absente');
   if (!process.env.KRAKEN_API_KEY || !process.env.KRAKEN_API_SECRET) r.push('clé Kraken absente');
   if (!(Number(process.env.PLAFOND_REEL) > 0)) r.push('plafond absent');
-  if (centre && centre.mode_actif !== 'reel') r.push("interrupteur de l'app sur Fictif");
+  if (!CONFIG.activationReel) r.push('passage au réel désactivé');
   return r;
 }
 
-export async function passageReel({ data, centre, now }) {
-  const rouges = feuxRouges(centre);
-  if (rouges.length) return null;
+// Test fictif réussi : pas plus de X % de perte ET au moins aussi bien que le Bitcoin seul
+export function testReussi(fictif) {
+  const v = fictif.valeur, depose = fictif.totalDepose, btc = fictif.historique.at(-1)?.btc ?? 0;
+  const ok = v >= depose * (1 - CONFIG.perteMaxTest) && v >= btc;
+  const pct = (x) => `${((x / depose - 1) * 100).toFixed(1)} %`;
+  return { ok, raison: `bot ${pct(v)}, Bitcoin seul ${pct(btc)}` };
+}
+
+async function decision(fictif, now) {
+  try { return JSON.parse(await readFile(ACTIVATION, 'utf8')); } catch {}
+  if (now < Date.parse(CONFIG.activationReel)) return null;
+  const t = testReussi(fictif);
+  const d = { date: new Date(now).toISOString(), reel: t.ok, raison: t.raison };
+  await writeFile(ACTIVATION, JSON.stringify(d, null, 1));
+  return d;
+}
+
+export async function passageReel({ data, fictif, now }) {
+  if (feuxRouges().length) return null;
+  const d = await decision(fictif, now);
+  if (!d?.reel) return null;
 
   const plafond = Number(process.env.PLAFOND_REEL);
   const paires = await pairesEur();

@@ -121,9 +121,9 @@ await passage(etat, data, now, executer, autorises);
 await writeFile(FICHIER, JSON.stringify(etat, null, 1));
 await writeFile(new URL('../docs/data/resume.json', import.meta.url), JSON.stringify(resumer(etat)));
 
-// Argent réel sur Kraken : seulement si Chris a allumé tous les feux verts (voir bot/reel.mjs)
+// Argent réel sur Kraken : à partir de la date prévue, si le test fictif est réussi et si les clés sont posées (voir bot/reel.mjs)
 let reel = null;
-try { reel = await passageReel({ data, centre, now }); } catch (e) { console.log('Mode réel :', e.message); }
+try { reel = await passageReel({ data, fictif: etat, now }); } catch (e) { console.log('Mode réel :', e.message); }
 if (reel) await writeFile(new URL('../docs/data/resume-reel.json', import.meta.url), JSON.stringify(resumer(reel)));
 await writeFile(new URL('../docs/data/centre.json', import.meta.url), JSON.stringify(corpsCentre(reel ?? etat, true)));
 

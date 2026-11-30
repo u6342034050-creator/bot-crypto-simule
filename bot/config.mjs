@@ -22,7 +22,12 @@ export const CONFIG = {
   maxPetites: 0.30,              // au plus 30 % du portefeuille en petites cryptos
   reserveMin: 0.20,              // toujours garder au moins 20 % en euros
   fraisParOrdre: 0.004,          // 0,40 % de frais par achat ou vente : tarif Kraken Pro pour les petits volumes (ordre au marché)
-  plateforme: 'kraken',          // le bot n'achète que des cryptos disponibles en euros sur Kraken
+  plateforme: 'kraken',
+  // Passage automatique à l'argent réel (Kraken) à cette date, SI le test fictif est réussi
+  // (pas plus de 5 % de perte ET au moins aussi bien que "acheter du Bitcoin et attendre").
+  // Mettre null pour tout arrêter.
+  activationReel: '2026-12-30T09:00:00Z',
+  perteMaxTest: 0.05,          // le bot n'achète que des cryptos disponibles en euros sur Kraken
   disjoncteur: 0.15,             // si le portefeuille perd 15 % depuis son plus haut, pause des achats 48 h
   pauseDisjoncteurH: 48,
   maxAchatsParPassage: 2,        // le bot ne se précipite pas : 2 achats max toutes les 30 min
