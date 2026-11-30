@@ -7,6 +7,8 @@ Il tourne tout seul sur GitHub toutes les 30 minutes, gratuitement, avec les vra
 - **Noyau (80 %)** : Bitcoin et Ethereum, chacun gardé tant qu'il est au-dessus de sa moyenne des 45 derniers jours
   (marge de 2 %), sinon le bot se met à l'abri en euros. C'est le « suivi de tendance » des gérants professionnels :
   on ne prédit rien, on suit le mouvement et on évite les grosses chutes.
+  **Rebond** : si l'un des deux tombe 22 % sous sa moyenne, la chute est exagérée et le bot achète
+  (« acheter quand ça chute », mais seulement les vraies soldes) ; garde-fou s'il tombe encore 20 points plus bas.
 - **Pépites (20 %)** : chaque lundi, les 3 cryptos (hors Bitcoin/Ethereum, hors stablecoins) qui montent le plus sur 30 jours
   parmi les 40 plus échangées en euros sur Kraken. Seulement quand le Bitcoin est au-dessus de sa moyenne 50 jours.
 - Une ligne n'est retouchée que si elle s'écarte de plus de 25 % de sa cible (pour limiter les frais).
@@ -19,7 +21,8 @@ Il tourne tout seul sur GitHub toutes les 30 minutes, gratuitement, avec les vra
 |---|---|---|
 | Ancienne méthode (petites cryptos en momentum) | −80 % | −83 % |
 | Bitcoin acheté et gardé | −30 % | −52 % |
-| **Méthode actuelle (80 % noyau, 20 % pépites)** | **+35 %** | **−34 %** |
+| Méthode du 30/11 sans rebond | +35 % | −34 % |
+| **Méthode actuelle (avec rebond)** | **+60 %** | **−33 %** |
 | Noyau seul | +54 % | −29 % |
 Positif sur chacune des deux moitiés de la période. Le passé ne garantit rien pour la suite.
 

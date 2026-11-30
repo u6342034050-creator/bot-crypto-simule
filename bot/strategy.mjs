@@ -128,6 +128,17 @@ export async function passage(etat, marche, now, executer) {
     if (avant !== undefined && avant !== etat.tendance[s])
       log(etat, now, etat.tendance[s] ? `${s} repasse au-dessus de sa moyenne ${N.moyenneJours} jours : tendance haussière.` : `${s} passe sous sa moyenne ${N.moyenneJours} jours : tendance baissière, on se met à l'abri en euros.`);
     if (etat.tendance[s]) { cibles[s] = N.part / N.actifs.length; raisons[s] = `${s} au-dessus de sa moyenne ${N.moyenneJours} jours (tendance haussière)`; }
+    // Rebond : après une chute très forte (prix bien sous sa moyenne), on achète la "soldes" et on revend une fois remonté
+    const R = N.rebond;
+    if (R) {
+      etat.rebond ??= {};
+      // Garde-fou : si ça continue de s'effondrer bien plus bas, on coupe et on n'y retourne qu'au retour de la tendance
+      if (etat.rebond[s] && R.coupe && px < ma * (1 - R.entree - R.coupe)) { etat.rebond[s] = false; etat.rebondBloque = { ...etat.rebondBloque, [s]: true }; log(etat, now, `${s} continue de chuter : on coupe le rebond pour limiter la perte.`); }
+      if (etat.tendance[s]) delete etat.rebondBloque?.[s];
+      if (!etat.tendance[s] && !etat.rebondBloque?.[s] && px < ma * (1 - R.entree) && !etat.rebond[s]) { etat.rebond[s] = true; log(etat, now, `${s} est ${fmtPct(px / ma - 1)} sous sa moyenne ${N.moyenneJours} jours : chute exagérée, on achète le rebond.`); }
+      else if (etat.rebond[s] && (px > ma * (1 + R.sortie) || etat.tendance[s])) etat.rebond[s] = false;
+      if (etat.rebond[s] && !cibles[s]) { cibles[s] = N.part / N.actifs.length; raisons[s] = `rebond : ${s} est tombé ${fmtPct(px / ma - 1)} sous sa moyenne ${N.moyenneJours} jours, on achète la chute`; }
+    }
   }
 
   // 2) Pépites : seulement quand le Bitcoin monte ; choix une fois par semaine (le lundi, ou dès que le marché redevient haussier)

@@ -16,6 +16,11 @@ export const CONFIG = {
     moyenneJours: 45,            // tendance : prix au-dessus de la moyenne des 45 derniers jours
     bande: 0.02,                 // marge de 2 % pour ne pas acheter/vendre à chaque petite oscillation
     glissement: 0.0005,
+    // Ajouté le 30/11/2026 (testé sur 2 ans : +60 % au lieu de +35 %, mieux sur chaque moitié) :
+    // si une grosse crypto tombe 22 % sous sa moyenne, la chute est exagérée : on achète le rebond.
+    // On le garde jusqu'au retour de la tendance (ou +10 % au-dessus de la moyenne). Garde-fou : si elle tombe
+    // encore 20 points plus bas (42 % sous la moyenne), on coupe et on attend le retour de la tendance.
+    rebond: { entree: 0.22, sortie: 0.10, coupe: 0.20 },
   },
   pepites: {
     part: 0.2,                   // 20 % du portefeuille pour les cryptos moins connues
