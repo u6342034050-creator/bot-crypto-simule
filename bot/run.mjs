@@ -124,6 +124,19 @@ await writeFile(new URL('../docs/data/resume.json', import.meta.url), JSON.strin
 // Argent réel sur Kraken : à partir de la date prévue, si le test fictif est réussi et si les clés sont posées (voir bot/reel.mjs)
 let reel = null;
 try { reel = await passageReel({ data, fictif: etat, now }); } catch (e) { console.log('Mode réel :', e.message); }
+// Vérification de la clé Kraken (lecture seule, aucun ordre) tant que le réel n'est pas allumé
+if (!reel && process.env.KRAKEN_API_KEY && process.env.KRAKEN_API_SECRET) {
+  try {
+    const { soldes, soldeEur } = await import('./kraken.mjs');
+    const eur = soldeEur(await soldes());
+    etat.cleKraken = { ok: true, verifie: new Date(now).toISOString(), plafond: Number(process.env.PLAFOND_REEL) || null };
+    console.log(`Clé Kraken OK (lecture seule) : ${eur.toFixed(2)} € disponibles, plafond ${process.env.PLAFOND_REEL || 'non défini'}.`);
+  } catch (e) {
+    etat.cleKraken = { ok: false, verifie: new Date(now).toISOString(), erreur: e.message.slice(0, 200) };
+    console.log('Clé Kraken refusée :', e.message);
+  }
+  await writeFile(FICHIER, JSON.stringify(etat, null, 1));
+}
 if (reel) await writeFile(new URL('../docs/data/resume-reel.json', import.meta.url), JSON.stringify(resumer(reel)));
 await writeFile(new URL('../docs/data/centre.json', import.meta.url), JSON.stringify(corpsCentre(reel ?? etat, true)));
 
