@@ -8,9 +8,9 @@
  "trades": [],
  "historique": [
   {
-   "t": "2026-11-30T09:05:18.560Z",
+   "t": "2026-11-30T09:11:34.796Z",
    "v": 10000,
-   "btc": 10000,
+   "btc": 9978.15,
    "depose": 10000
   }
  ],
@@ -27,7 +27,7 @@
   }
  ],
  "btcUnites": 0.1836344939033348,
- "dernierPassage": "2026-11-30T09:05:18.560Z",
+ "dernierPassage": "2026-11-30T09:11:34.796Z",
  "messages": [],
  "dernierMoisDepot": "2026-11",
  "climat": "baissier",
@@ -40,7 +40,7 @@
    "categorie": "moyenne",
    "d7": 0.139993,
    "d30": 3.0038099999999996,
-   "score": 0.5368190199999999
+   "score": 0.5362749
   },
   {
    "id": "sentient",
@@ -50,17 +50,17 @@
    "categorie": "petite",
    "d7": 0.260632,
    "d30": 0.268269,
-   "score": 0.19725433999999997
+   "score": 0.19721899999999998
   },
   {
    "id": "sosovalue",
    "symbole": "soso",
    "nom": "SoSoValue",
-   "rang": 208,
+   "rang": 207,
    "categorie": "petite",
    "d7": 0.32763,
    "d30": 0.073078,
-   "score": 0.19377926
+   "score": 0.19387312
   },
   {
    "id": "lighter",
@@ -70,7 +70,7 @@
    "categorie": "moyenne",
    "d7": 0.168815,
    "d30": 0.040419000000000004,
-   "score": 0.11698698
+   "score": 0.11705434
   },
   {
    "id": "ape-and-pepe",
@@ -80,7 +80,7 @@
    "categorie": "petite",
    "d7": 0.068812,
    "d30": 0.249075,
-   "score": 0.11319923999999999
+   "score": 0.11325558
   },
   {
    "id": "just",
@@ -90,7 +90,7 @@
    "categorie": "moyenne",
    "d7": 0.074348,
    "d30": 0.137408,
-   "score": 0.0914346
+   "score": 0.09139258
   },
   {
    "id": "terra-luna",
@@ -100,7 +100,7 @@
    "categorie": "petite",
    "d7": 0.11574,
    "d30": 0.04965,
-   "score": 0.07289411999999999
+   "score": 0.07225622
   }
  ],
  "valeur": 10000
