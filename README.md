@@ -26,6 +26,8 @@ Désactivé. Voir `bot/exchange.mjs` : il faudra un exchange régulé, une clé 
 deux confirmations dans les secrets GitHub et un plafond. On le construira ensemble avant d'y mettre un euro.
 
 ## Liaison avec l'onglet Crypto du centre financier
+Sans clé : le bot lit les versements sur https://centre-financier.vercel.app/api/bot/crypto/public et publie son état dans `docs/data/centre.json` (même format que le POST de l’app).
+Avec clé (optionnel) :
 1. Dans le centre financier : onglet Crypto → Relier le bot → Créer la clé du bot (cfbot_…).
 2. Sur GitHub : Settings → Secrets and variables → Actions → New repository secret,
    nom `CENTRE_FINANCIER_CLE`, valeur = la clé.

@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { CONFIG, MODE } from './config.mjs';
 import { etatInitial, passage, deposer } from './strategy.mjs';
 import { guichetSimulation, guichetReel } from './exchange.mjs';
-import { centreActif, lireCentre, envoyerCentre } from './centre.mjs';
+import { centreActif, lireCentre, envoyerCentre, corpsCentre } from './centre.mjs';
 
 const FICHIER = new URL('../docs/data/state.json', import.meta.url);
 const now = Number(process.env.NOW_MS) || Date.now(); // NOW_MS : seulement pour les tests
@@ -41,9 +41,9 @@ const prixBtc = data.find((c) => c.id === 'bitcoin')?.current_price;
 
 // Liaison avec l'onglet Crypto du centre financier (si la clé est configurée)
 let centre = null;
-if (centreActif()) {
-  try { centre = await lireCentre(); } catch (e) { console.log(e.message); }
-}
+try { centre = await lireCentre(); } catch (e) { console.log(e.message); }
+const totalApp = centre ? (Number(centre.total_verse_eur) || (centre.versements ?? []).reduce((s, v) => s + Number(v.montant_eur || 0), 0)) : 0;
+if (centre && !etat.centreRelie && !(totalApp > 0)) centre = null; // rien de versé dans l'app : le bot garde son capital
 
 // Le mode réel exige DEUX feux verts : le réglage de Chris dans l'app ET les secrets GitHub
 const modeEffectif = MODE === 'reel' && centre?.mode_actif === 'reel' ? 'reel' : 'simulation';
@@ -55,7 +55,7 @@ if (centre) {
   const versements = Array.isArray(centre.versements) ? centre.versements : [];
   etat.versementsConnus ??= [];
   if (!etat.centreRelie) {
-    const total = Number(centre.total_verse_eur) || versements.reduce((s, v) => s + Number(v.montant_eur || 0), 0);
+    const total = totalApp;
     if (etat.trades.length === 0 && Object.keys(etat.positions).length === 0 && total > 0) {
       // Premier branchement, aucun trade encore : on repart des versements de l'app
       etat.cash = total;
@@ -67,7 +67,11 @@ if (centre) {
       etat.versementsConnus = versements.map((v) => v.id);
       etat.messages.unshift({ t: new Date(now).toISOString(), texte: `Bot relié au centre financier : capital de ${total} € repris des versements de l'app.` });
     } else {
-      etat.messages.unshift({ t: new Date(now).toISOString(), texte: 'Bot relié au centre financier. Ajoute un versement dans l’app pour lui donner de l’argent.' });
+      // Le bot a déjà travaillé : on aligne son argent déposé sur celui de l'app sans rien effacer
+      const ecart = total - etat.totalDepose;
+      if (ecart > 0) deposer(etat, ecart, now, prixBtc, 'alignement sur les versements de l’app');
+      etat.versementsConnus = versements.map((v) => v.id);
+      etat.messages.unshift({ t: new Date(now).toISOString(), texte: 'Bot relié au centre financier : les prochains versements viendront de l’app.' });
     }
     etat.centreRelie = true;
   }
@@ -90,9 +94,10 @@ if (centre) {
 }
 
 passage(etat, data, now, executer);
-if (centre) {
+if (centre && centreActif()) {
   try { console.log('Centre financier :', await envoyerCentre(etat)); } catch (e) { console.log(e.message); }
 }
+await writeFile(new URL('../docs/data/centre.json', import.meta.url), JSON.stringify(corpsCentre(etat, true)));
 await writeFile(FICHIER, JSON.stringify(etat, null, 1));
 
 // Résumé léger pour l'onglet Crypto du centre financier (argent fictif, à NE PAS additionner au patrimoine réel)
