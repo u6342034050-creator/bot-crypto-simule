@@ -25,7 +25,7 @@ Tout est dans `bot/config.mjs`.
 Code prêt dans `bot/reel.mjs` et `bot/kraken.mjs`. Il s'allume tout seul le 30 décembre 2026 (`activationReel` dans
 `bot/config.mjs`) SI le test fictif est réussi (pas plus de 5 % de perte et au moins aussi bien que le Bitcoin seul)
 ET si Chris a posé lui-même les secrets GitHub (Settings → Secrets and variables → Actions) :
-`KRAKEN_API_KEY`, `KRAKEN_API_SECRET` (clé SANS droit de retrait) et `PLAFOND_REEL` (euros max).
+`KRAKEN_API_KEY`, `KRAKEN_API_SECRET` (clé SANS droit de retrait) et `PLAFOND_REEL` (euros max, ou `tout` pour utiliser tous les euros du compte, y compris les ajouts futurs).
 La décision est prise une seule fois et gardée dans `docs/data/activation.json`. Pour tout arrêter : `activationReel: null`
 ou supprimer le secret `PLAFOND_REEL`.
 Le bot ne dépense jamais plus que le plafond, n'utilise que les euros du compte et ne vend que ce qu'il a acheté.

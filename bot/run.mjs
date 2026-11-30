@@ -129,7 +129,7 @@ if (!reel && process.env.KRAKEN_API_KEY && process.env.KRAKEN_API_SECRET) {
   try {
     const { soldes, soldeEur } = await import('./kraken.mjs');
     const eur = soldeEur(await soldes());
-    etat.cleKraken = { ok: true, verifie: new Date(now).toISOString(), plafond: Number(process.env.PLAFOND_REEL) || null };
+    etat.cleKraken = { ok: true, verifie: new Date(now).toISOString(), plafond: process.env.PLAFOND_REEL ? 'défini' : null };
     console.log(`Clé Kraken OK (lecture seule)${eur > 0 ? ', euros présents' : ', aucun euro sur le compte'}, plafond ${process.env.PLAFOND_REEL ? 'défini' : 'non défini'}.`); // jamais de montant dans les journaux publics
   } catch (e) {
     etat.cleKraken = { ok: false, verifie: new Date(now).toISOString(), erreur: e.message.slice(0, 200) };

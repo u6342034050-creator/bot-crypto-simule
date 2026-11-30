@@ -28,12 +28,19 @@ function dechiffrer(txt) {
   return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString());
 }
 
+// PLAFOND_REEL = un nombre (euros max) ou "tout" (tous les euros présents sur Kraken, y compris ceux ajoutés plus tard)
+export function plafondReel() {
+  const v = String(process.env.PLAFOND_REEL || '').trim().toLowerCase();
+  if (v === 'tout' || v === 'all') return Infinity;
+  return Number(v.replace(',', '.'));
+}
+
 const ACTIVATION = new URL('../docs/data/activation.json', import.meta.url);
 
 export function feuxRouges() {
   const r = [];
   if (!process.env.KRAKEN_API_KEY || !process.env.KRAKEN_API_SECRET) r.push('clé Kraken absente');
-  if (!(Number(process.env.PLAFOND_REEL) > 0)) r.push('plafond absent');
+  if (!(plafondReel() > 0)) r.push('plafond absent');
   if (!CONFIG.activationReel) r.push('passage au réel désactivé');
   return r;
 }
@@ -60,7 +67,7 @@ export async function passageReel({ data, fictif, now }) {
   const d = await decision(fictif, now);
   if (!d?.reel) return null;
 
-  const plafond = Number(process.env.PLAFOND_REEL);
+  const plafond = plafondReel();
   const paires = await pairesEur();
   const s = await soldes();
   const eur = soldeEur(s);
@@ -72,7 +79,7 @@ export async function passageReel({ data, fictif, now }) {
   } catch {
     etat = etatInitial(now);
     Object.assign(etat, { cash: 0, totalDepose: 0, capitalDepart: 0, plusHaut: 0, depots: [], btcUnites: null });
-    etat.messages.unshift({ t: new Date(now).toISOString(), texte: `Mode réel allumé sur Kraken, plafond ${plafond} €.` });
+    etat.messages.unshift({ t: new Date(now).toISOString(), texte: `Mode réel allumé sur Kraken, plafond ${plafond === Infinity ? 'tous les euros du compte' : plafond + ' €'}.` });
   }
   etat.mode = 'reel';
 
