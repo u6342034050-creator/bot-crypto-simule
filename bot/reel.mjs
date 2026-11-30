@@ -125,5 +125,32 @@ export async function passageReel({ marche, fictif, now }) {
 
   await passage(etat, marche, now, guichetKraken(paires, s));
   await writeFile(FICHIER, chiffrer(etat));
+  await writeFile(PUBLIC, JSON.stringify(resumePublic(etat, d)));
   return etat;
+}
+
+// Ce que le bot fait sur Kraken, publiable : uniquement des pourcentages, des noms de cryptos et des raisons.
+// Jamais de montant ni de quantité (le dépôt est public).
+const PUBLIC = new URL('../docs/data/reel.json', import.meta.url);
+export function resumePublic(e, d) {
+  const pct = (x) => +x.toFixed(4);
+  const valeur = e.valeur || 0;
+  return {
+    actif: true, depuis: e.debut, decision: d, misAJour: e.dernierPassage, climatMarche: e.climat,
+    resultatPct: e.totalDepose ? pct(valeur / e.totalDepose - 1) : 0,
+    siBitcoinSeulPct: e.totalDepose && e.historique.at(-1)?.btc ? pct(e.historique.at(-1).btc / e.totalDepose - 1) : null,
+    partEnEuros: valeur ? pct(Math.max(0, e.cash) / valeur) : 1,
+    positions: Object.values(e.positions).map((p) => ({ symbole: p.symbole, categorie: p.categorie, depuis: p.date, part: valeur ? pct((p.quantite * p.dernierPrix) / valeur) : 0, resultatPct: pct((p.quantite * p.dernierPrix) / p.cout - 1) })),
+    operations: e.trades.slice(0, 100).map((t) => ({ t: t.t, cote: t.cote, symbole: t.symbole, categorie: t.categorie, raison: t.raison, resultatPct: t.resultatPct != null ? pct(t.resultatPct) : null })),
+    pepitesDeLaSemaine: e.selection ?? [],
+    courbe: e.historique.filter((_, i, a) => i % 6 === 0 || i === a.length - 1).map((h) => ({ t: h.t, bot: pct(h.v / h.depose - 1), bitcoin: h.btc ? pct(h.btc / h.depose - 1) : null })),
+  };
+}
+
+// Tant que le réel n'est pas allumé : on publie seulement la date prévue et la décision
+export async function publierAttente(now) {
+  let d = null;
+  try { d = JSON.parse(await readFile(ACTIVATION, 'utf8')); } catch {}
+  if (d?.reel) return; // réel allumé : on garde le dernier résumé réel même si ce passage a échoué
+  await writeFile(PUBLIC, JSON.stringify({ actif: false, activationPrevue: CONFIG.activationReel, decision: d, misAJour: new Date(now).toISOString() }));
 }

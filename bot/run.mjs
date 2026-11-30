@@ -83,6 +83,7 @@ await writeFile(new URL('../docs/data/resume.json', import.meta.url), JSON.strin
 // Argent réel sur Kraken : à partir de la date prévue, si le test fictif est réussi et si les clés sont posées (voir bot/reel.mjs)
 let reel = null;
 try { reel = await passageReel({ marche, fictif: etat, now }); } catch (e) { console.log('Mode réel :', e.message); }
+if (!reel) { const { publierAttente } = await import('./reel.mjs'); await publierAttente(now); }
 // Vérification de la clé Kraken (lecture seule, aucun ordre) tant que le réel n'est pas allumé
 if (!reel && process.env.KRAKEN_API_KEY && process.env.KRAKEN_API_SECRET) {
   try {

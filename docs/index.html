@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon bot crypto</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+<style>
+:root { --bg:#f6f7f9; --carte:#fff; --texte:#0f172a; --doux:#64748b; --ligne:#e2e8f0; --vert:#059669; --rouge:#dc2626; --bleu:#2563eb; --orange:#d97706; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0b1120; --carte:#131c2e; --texte:#e2e8f0; --doux:#94a3b8; --ligne:#1e293b; --vert:#34d399; --rouge:#f87171; --bleu:#60a5fa; --orange:#fbbf24; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--texte); font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width:720px; margin:0 auto; padding:16px 16px 48px; }
+h1 { font-size:22px; margin:8px 0 4px; }
+h2 { font-size:15px; margin:0 0 10px; color:var(--doux); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+.statut { color:var(--doux); margin:0 0 14px; }
+.onglets { display:flex; gap:6px; background:var(--carte); border:1px solid var(--ligne); border-radius:12px; padding:4px; margin-bottom:14px; }
+.onglets button { flex:1; border:0; background:none; color:var(--doux); font:inherit; font-weight:600; padding:9px; border-radius:9px; cursor:pointer; }
+.onglets button.actif { background:var(--texte); color:var(--bg); }
+.carte { background:var(--carte); border:1px solid var(--ligne); border-radius:14px; padding:16px; margin-bottom:12px; }
+.chiffres { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.chiffre .val { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
+.chiffre .lib { color:var(--doux); font-size:13px; }
+.plus { color:var(--vert); } .moins { color:var(--rouge); }
+.badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; font-weight:600; background:var(--ligne); color:var(--texte); }
+.badge.haussier { background:color-mix(in srgb, var(--vert) 18%, transparent); color:var(--vert); }
+.badge.baissier { background:color-mix(in srgb, var(--orange) 20%, transparent); color:var(--orange); }
+.ligne { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--ligne); }
+.ligne:first-of-type { border-top:0; }
+.ligne .g { min-width:0; }
+.ligne .d { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.petit { color:var(--doux); font-size:13px; }
+.vide { color:var(--doux); }
+svg { width:100%; height:auto; display:block; }
+.legende { display:flex; gap:16px; font-size:13px; color:var(--doux); margin-top:6px; }
+.legende i { display:inline-block; width:12px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+td, th { padding:7px 4px; border-top:1px solid var(--ligne); text-align:right; font-variant-numeric:tabular-nums; }
+td:first-child, th:first-child { text-align:left; }
+th { color:var(--doux); font-weight:600; font-size:12px; border-top:0; }
+footer { color:var(--doux); font-size:12px; text-align:center; margin-top:20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🤖 Mon bot crypto</h1>
+  <p class="statut" id="statut">Chargement…</p>
+  <div class="onglets" role="tablist">
+    <button id="b-reel" role="tab">Kraken (argent réel)</button>
+    <button id="b-fictif" role="tab">Entraînement (fictif)</button>
+  </div>
+  <div id="contenu"></div>
+  <div class="carte">
+    <h2>Comment il travaille</h2>
+    <p style="margin:0 0 8px"><b>80 % Bitcoin et Ethereum.</b> Il les garde quand ils sont en tendance haussière (au-dessus de leur moyenne des 45 derniers jours) et se met à l’abri en euros quand ils baissent.</p>
+    <p style="margin:0 0 8px"><b>20 % pépites.</b> Chaque lundi, les 3 cryptos moins connues qui montent le plus sur 30 jours, parmi les 40 plus échangées sur Kraken, seulement quand le marché monte.</p>
+    <p class="petit" style="margin:0">Il vérifie tout toutes les 30 minutes. Frais Kraken compris.</p>
+  </div>
+  <div class="carte" id="tests"></div>
+  <footer>Mis à jour automatiquement. Les résultats passés ne garantissent pas l’avenir.</footer>
+</main>
+<script>
+const RAW = 'https://raw.githubusercontent.com/u6342034050-creator/bot-crypto-simule/main/docs/';
+async function lire(f) {
+  for (const base of [RAW, '']) {
+    try { const r = await fetch(base + f + '?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) return await r.json(); } catch (e) {}
+  }
+  return null;
+}
+const pct = (x) => x == null ? '–' : `${x >= 0 ? '+' : ''}${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
+const cls = (x) => x == null ? '' : x >= 0 ? 'plus' : 'moins';
+const eur = (x) => `${Math.round(x).toLocaleString('fr-FR')} €`;
+const date = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const dateH = (t) => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const climat = (c) => c ? `<span class="badge ${c}">Marché ${c}</span>` : '';
+
+function courbe(points) {
+  if (!points || points.length < 2) return '<p class="vide">La courbe apparaîtra après quelques passages.</p>';
+  const W = 640, H = 220, P = 30;
+  const vals = points.flatMap((p) => [p.bot, p.bitcoin]).filter((v) => v != null);
+  let min = Math.min(0, ...vals), max = Math.max(0, ...vals);
+  if (max - min < 0.02) { max += 0.01; min -= 0.01; }
+  const x = (i) => P + (i / (points.length - 1)) * (W - P - 6);
+  const y = (v) => 8 + (1 - (v - min) / (max - min)) * (H - 30);
+  const trace = (k) => points.map((p, i) => p[k] == null ? '' : `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe du bot comparée au Bitcoin">
+    <line x1="${P}" x2="${W - 6}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ligne)" stroke-width="1.5"/>
+    <text x="0" y="${y(max) + 4}" fill="var(--doux)" font-size="11">${pct(max)}</text>
+    <text x="0" y="${y(min) + 4}" fill="var(--doux)" font-size="11">${pct(min)}</text>
+    <text x="0" y="${y(0) + 4}" fill="var(--doux)" font-size="11">0</text>
+    <path d="${trace('bitcoin')}" fill="none" stroke="var(--orange)" stroke-width="2" opacity=".8"/>
+    <path d="${trace('bot')}" fill="none" stroke="var(--bleu)" stroke-width="2.5"/>
+    <text x="${P}" y="${H - 4}" fill="var(--doux)" font-size="11">${date(points[0].t)}</text>
+    <text x="${W - 6}" y="${H - 4}" fill="var(--doux)" font-size="11" text-anchor="end">${date(points.at(-1).t)}</text>
+  </svg><div class="legende"><span><i style="background:var(--bleu)"></i>Le bot</span><span><i style="background:var(--orange)"></i>Si tout était en Bitcoin</span></div>`;
+}
+
+function positionsHtml(pos, euros) {
+  const lignes = pos.map((p) => `<div class="ligne"><div class="g"><b>${esc(p.symbole)}</b> <span class="badge">${esc(p.categorie)}</span><div class="petit">depuis le ${date(p.depuis)}</div></div><div class="d">${p.part != null ? (p.part * 100).toFixed(0) + ' %' : eur(p.valeur)}<div class="petit ${cls(p.resultatPct)}">${pct(p.resultatPct)}</div></div></div>`).join('');
+  return lignes + `<div class="ligne"><div class="g"><b>Euros</b><div class="petit">à l’abri, prêts à être investis</div></div><div class="d">${euros}</div></div>`;
+}
+
+function operationsHtml(ops) {
+  if (!ops.length) return '<p class="vide">Aucune opération pour l’instant : le bot attend que le marché reparte.</p>';
+  return ops.slice(0, 30).map((o) => `<div class="ligne"><div class="g"><b>${o.cote === 'achat' ? '🟢 Achat' : '🔴 Vente'} ${esc(o.symbole)}</b><div class="petit">${esc(o.raison)}</div></div><div class="d petit">${dateH(o.t)}${o.resultatPct != null ? `<div class="${cls(o.resultatPct)}">${pct(o.resultatPct)}</div>` : ''}</div></div>`).join('');
+}
+
+function pepitesHtml(p) {
+  if (!p?.length) return '<p class="vide">Pas de pépites en ce moment (le bot n’en prend que quand le marché monte).</p>';
+  return p.map((c) => `<div class="ligne"><div class="g"><b>${esc(c.symbole)}</b></div><div class="d ${cls(c.hausse30j)}">${pct(c.hausse30j)} sur 30 j</div></div>`).join('');
+}
+
+let R, F, T;
+function afficher(vue) {
+  document.getElementById('b-reel').classList.toggle('actif', vue === 'reel');
+  document.getElementById('b-fictif').classList.toggle('actif', vue === 'fictif');
+  try { localStorage.setItem('vue', vue); } catch (e) {}
+  const c = document.getElementById('contenu');
+  if (vue === 'reel') {
+    if (!R?.actif) {
+      const d = R?.decision;
+      c.innerHTML = `<div class="carte"><h2>Argent réel</h2>${d && !d.reel
+        ? `<p>Le test d’entraînement n’a pas été réussi le ${date(d.date)} (${esc(d.raison)}). Le bot reste en fictif pour protéger ton argent.</p>`
+        : `<p>Le bot passera tout seul sur ton compte Kraken le <b>${R?.activationPrevue ? new Date(R.activationPrevue).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '30 décembre'}</b>, si l’entraînement est réussi (pas plus de 5 % de perte et au moins aussi bien que le Bitcoin seul).</p><p class="petit">D’ici là, regarde l’onglet Entraînement : c’est exactement ce qu’il fera avec ton argent.</p>`}</div>`;
+      return;
+    }
+    c.innerHTML = `
+      <div class="carte"><h2>Résultat sur Kraken ${climat(R.climatMarche)}</h2><div class="chiffres">
+        <div class="chiffre"><div class="val ${cls(R.resultatPct)}">${pct(R.resultatPct)}</div><div class="lib">le bot, depuis le ${date(R.depuis)}</div></div>
+        <div class="chiffre"><div class="val ${cls(R.siBitcoinSeulPct)}">${pct(R.siBitcoinSeulPct)}</div><div class="lib">si tout était resté en Bitcoin</div></div>
+      </div><p class="petit" style="margin:10px 0 0">Les montants exacts sont dans ton appli Kraken (cette page est publique, elle ne montre que des pourcentages).</p></div>
+      <div class="carte"><h2>Courbe</h2>${courbe(R.courbe)}</div>
+      <div class="carte"><h2>Où est l’argent</h2>${positionsHtml(R.positions, (R.partEnEuros * 100).toFixed(0) + ' %')}</div>
+      <div class="carte"><h2>Pépites de la semaine</h2>${pepitesHtml(R.pepitesDeLaSemaine)}</div>
+      <div class="carte"><h2>Ce qu’il a fait et pourquoi</h2>${operationsHtml(R.operations)}</div>`;
+  } else {
+    const pts = (F.historique || []).filter((_, i, a) => i % 3 === 0 || i === a.length - 1).map((h) => ({ t: h.t, bot: h.v / h.depose - 1, bitcoin: h.btc ? h.btc / h.depose - 1 : null }));
+    const pos = F.positions.map((p) => ({ ...p, part: F.valeur ? p.valeur / F.valeur : 0 }));
+    const ops = (F.derniersTrades || []).map((t) => ({ ...t, resultatPct: t.resultatPct ?? null }));
+    c.innerHTML = `
+      <div class="carte"><h2>Entraînement en argent fictif ${climat(F.climatMarche)}</h2><div class="chiffres">
+        <div class="chiffre"><div class="val">${eur(F.valeur)}</div><div class="lib">valeur (${eur(F.totalDepose)} déposés)</div></div>
+        <div class="chiffre"><div class="val ${cls(F.resultatPct)}">${pct(F.resultatPct)}</div><div class="lib">le bot · Bitcoin seul : <span class="${cls(F.siBitcoinSeul / F.totalDepose - 1)}">${pct(F.siBitcoinSeul ? F.siBitcoinSeul / F.totalDepose - 1 : null)}</span></div></div>
+      </div></div>
+      <div class="carte"><h2>Courbe</h2>${courbe(pts)}</div>
+      <div class="carte"><h2>Où est l’argent</h2>${positionsHtml(pos, eur(F.especes))}</div>
+      <div class="carte"><h2>Pépites de la semaine</h2>${pepitesHtml(F.pepitesDeLaSemaine)}</div>
+      <div class="carte"><h2>Ce qu’il a fait et pourquoi</h2>${operationsHtml(ops)}</div>`;
+  }
+}
+
+function tests(t) {
+  const el = document.getElementById('tests');
+  const r = t?.res && Object.values(t.res)[0]?.complet;
+  if (!r) { el.remove(); return; }
+  el.innerHTML = `<h2>Testé sur 2 ans de vrais prix</h2>
+    <table><tr><th>Du ${date(r.du)} au ${date(r.au)}</th><th>Résultat</th><th>Pire baisse</th></tr>
+    <tr><td><b>Le bot</b></td><td class="${cls(r.resultat)}"><b>${pct(r.resultat)}</b></td><td>${pct(r.pireBaisse)}</td></tr>
+    <tr><td>Bitcoin acheté et gardé</td><td class="${cls(r.bitcoinSeul)}">${pct(r.bitcoinSeul)}</td><td>${pct(r.pireBaisseBitcoin)}</td></tr></table>
+    <div style="margin-top:12px">${courbe((r.courbe || []).map((p) => ({ t: p.t, bot: p.bot / 10000 - 1, bitcoin: p.bitcoin / 10000 - 1 })))}</div>`;
+}
+
+(async () => {
+  [R, F, T] = await Promise.all([lire('data/reel.json'), lire('data/resume.json'), lire('backtest/resultats.json')]);
+  if (!F) { document.getElementById('statut').textContent = 'Données indisponibles pour l’instant, réessaie dans quelques minutes.'; return; }
+  document.getElementById('statut').textContent = `${R?.actif ? 'En argent réel sur Kraken' : 'En entraînement (argent fictif)'} · vérifié ${dateH((R?.actif ? R.misAJour : F.misAJour) || Date.now())}`;
+  document.getElementById('b-reel').onclick = () => afficher('reel');
+  document.getElementById('b-fictif').onclick = () => afficher('fictif');
+  let vue = R?.actif ? 'reel' : 'fictif';
+  try { vue = localStorage.getItem('vue') || vue; } catch (e) {}
+  afficher(vue);
+  tests(T);
+})();
+</script>
+</body>
+</html>
