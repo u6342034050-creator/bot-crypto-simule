@@ -92,10 +92,10 @@ function semaine(now) {
 }
 
 // Les pépites : parmi les plus échangées (hors grosses et stablecoins), celles qui montent le plus sur 30 jours
-export function choisirPepites(paires, actuelles = []) {
+export function choisirPepites(paires, actuelles = [], veto = new Map()) {
   const k = CONFIG.pepites;
   const classement = Object.entries(paires)
-    .filter(([s, p]) => !exclu(s) && p.closes.length > k.reculJours && p.volumes?.length >= 30)
+    .filter(([s, p]) => !exclu(s) && !veto.has(s) && p.closes.length > k.reculJours && p.volumes?.length >= 30)
     .map(([s, p]) => ({ s, p, vol: moyenne(p.volumes.slice(-30)) }))
     .sort((a, b) => b.vol - a.vol)
     .slice(0, k.univers)
@@ -117,6 +117,7 @@ export async function passage(etat, marche, now, executer) {
   if (btc && etat.btcUnites == null) etat.btcUnites = etat.totalDepose / dernier(btc);
   for (const [s, p] of Object.entries(etat.positions)) if (paires[s]) { p.dernierPrix = dernier(paires[s]); p.plusHaut = Math.max(p.plusHaut ?? 0, p.dernierPrix); }
   const valeur = valeurPortefeuille(etat, paires);
+  const veto = new Map((marche.veto ?? []).filter((v) => !v.jusqua || Date.parse(v.jusqua) > now).map((v) => [v.symbole.toUpperCase(), v]));
 
   // 1) Noyau : chaque grosse crypto est gardée tant qu'elle est au-dessus de sa moyenne (avec une marge)
   const N = CONFIG.noyau;
@@ -152,7 +153,7 @@ export async function passage(etat, marche, now, executer) {
   etat.climat = marcheHaussier ? 'haussier' : 'baissier';
   const sem = semaine(now);
   if (marcheHaussier && marche.pepitesPretes !== false && etat.dernierChoix !== sem && (new Date(now).getUTCDay() === P.jourChoix || !etat.selection.length)) {
-    const choix = choisirPepites(paires, etat.selection.map((c) => c.symbole));
+    const choix = choisirPepites(paires, etat.selection.map((c) => c.symbole), veto);
     etat.dernierChoix = sem;
     etat.selection = choix;
     if (choix.length) log(etat, now, `Pépites de la semaine : ${choix.map((c) => `${c.symbole} (${fmtPct(c.hausse30j)} sur 30 j)`).join(', ')}.`);
@@ -162,7 +163,13 @@ export async function passage(etat, marche, now, executer) {
     etat.selection = [];
     etat.dernierChoix = null;
   }
+  // Veille quotidienne (docs/data/veille.json) : une crypto touchée par une mauvaise nouvelle grave
+  // (piratage, retrait de Kraken, fraude, poursuites...) est écartée et revendue si le bot en a.
+  for (const [s, v] of veto) {
+    if (etat.selection.some((c) => c.symbole === s)) { etat.selection = etat.selection.filter((c) => c.symbole !== s); log(etat, now, `Alerte de la veille sur ${s} : ${v.raison}. On l'écarte.`); }
+  }
   for (const c of etat.selection) { cibles[c.symbole] = P.part / P.nombre; raisons[c.symbole] = `pépite de la semaine : ${fmtPct(c.hausse30j)} sur 30 jours`; }
+  for (const s of veto.keys()) { delete cibles[s]; delete raisons[s]; }
   etat.candidats = etat.selection.map((c) => ({ id: c.symbole, symbole: c.symbole, nom: c.symbole, categorie: 'pépite', d30: c.hausse30j }));
 
   // 3) Ventes (ce qui n'est plus voulu, ou trop gros) puis achats (ce qui manque)
@@ -175,7 +182,7 @@ export async function passage(etat, marche, now, executer) {
     if (voulu > 0 && actuel - voulu <= seuil * actuel) continue;
     const quantite = voulu === 0 ? pos.quantite : (actuel - voulu) / px;
     if (quantite * px < CONFIG.ordreMin && voulu > 0) continue;
-    const raison = voulu === 0
+    const raison = voulu === 0 && veto.has(s) ? `alerte de la veille : ${veto.get(s).raison}` : voulu === 0
       ? (pos.categorie === 'pépite' ? 'n’est plus parmi les pépites de la semaine' : pos.categorie === 'noyau' ? 'tendance baissière : on se met à l’abri en euros' : 'ne fait pas partie de la stratégie')
       : 'ligne devenue trop grosse, on rééquilibre';
     let r;

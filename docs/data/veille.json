@@ -1,0 +1,6 @@
+{
+ "misAJour": "2026-11-30T12:40:00Z",
+ "note": "Veille quotidienne des nouvelles sur les cryptos du bot. 'ecartees' : cryptos que le bot n'achète plus (et revend) jusqu'à la date indiquée, pour une mauvaise nouvelle grave et vérifiée.",
+ "ecartees": [],
+ "surveillees": []
+}

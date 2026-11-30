@@ -12,6 +12,9 @@ Il tourne tout seul sur GitHub toutes les 30 minutes, gratuitement, avec les vra
 - **Pépites (20 %)** : chaque lundi, les 3 cryptos (hors Bitcoin/Ethereum, hors stablecoins) qui montent le plus sur 30 jours
   parmi les 40 plus échangées en euros sur Kraken. Seulement quand le Bitcoin est au-dessus de sa moyenne 50 jours.
   Une pépite déjà achetée est gardée tant qu'elle reste dans les 8 meilleures (on laisse courir les gagnants).
+- **Veille quotidienne** : chaque jour, les nouvelles sur les cryptos du bot (et les candidates) sont vérifiées.
+  En cas de mauvaise nouvelle grave et confirmée (piratage, retrait de Kraken, fraude, poursuites, gros déblocage de jetons),
+  la crypto est ajoutée à `docs/data/veille.json` : le bot ne l'achète plus et la revend s'il en a.
 - Une ligne n'est retouchée que si elle s'écarte de plus de 25 % de sa cible (pour limiter les frais).
 - Frais Kraken (0,40 %) et écart de prix simulés pour des résultats honnêtes.
 

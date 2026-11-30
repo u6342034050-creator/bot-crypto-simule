@@ -22,6 +22,8 @@ try {
   process.exit(0);
 }
 const prixBtc = marche.paires.BTC.closes.at(-1);
+// Veille quotidienne : liste des cryptos écartées pour mauvaise nouvelle grave (mise à jour chaque jour, voir README)
+try { marche.veto = JSON.parse(await readFile(new URL('../docs/data/veille.json', import.meta.url), 'utf8')).ecartees ?? []; } catch { marche.veto = []; }
 
 // Liaison avec l'onglet Crypto du centre financier (si la clé est configurée)
 let centre = null;
