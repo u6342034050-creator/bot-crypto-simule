@@ -92,17 +92,21 @@ function semaine(now) {
 }
 
 // Les pépites : parmi les plus échangées (hors grosses et stablecoins), celles qui montent le plus sur 30 jours
-export function choisirPepites(paires) {
+export function choisirPepites(paires, actuelles = []) {
   const k = CONFIG.pepites;
-  return Object.entries(paires)
+  const classement = Object.entries(paires)
     .filter(([s, p]) => !exclu(s) && p.closes.length > k.reculJours && p.volumes?.length >= 30)
     .map(([s, p]) => ({ s, p, vol: moyenne(p.volumes.slice(-30)) }))
     .sort((a, b) => b.vol - a.vol)
     .slice(0, k.univers)
     .map((x) => ({ symbole: x.s, hausse30j: variation(x.p, k.reculJours) }))
     .filter((x) => x.hausse30j > 0)
-    .sort((a, b) => b.hausse30j - a.hausse30j)
-    .slice(0, k.nombre);
+    .sort((a, b) => b.hausse30j - a.hausse30j);
+  // Moins de frais : une pépite déjà détenue est gardée tant qu'elle reste dans le haut du classement
+  const garde = k.garderSiDansTop ? classement.slice(0, k.garderSiDansTop).filter((x) => actuelles.includes(x.symbole)) : [];
+  const choix = [...garde];
+  for (const x of classement) { if (choix.length >= k.nombre) break; if (!choix.some((c) => c.symbole === x.symbole)) choix.push(x); }
+  return choix.slice(0, k.nombre);
 }
 
 // Un passage du bot
@@ -148,7 +152,7 @@ export async function passage(etat, marche, now, executer) {
   etat.climat = marcheHaussier ? 'haussier' : 'baissier';
   const sem = semaine(now);
   if (marcheHaussier && marche.pepitesPretes !== false && etat.dernierChoix !== sem && (new Date(now).getUTCDay() === P.jourChoix || !etat.selection.length)) {
-    const choix = choisirPepites(paires);
+    const choix = choisirPepites(paires, etat.selection.map((c) => c.symbole));
     etat.dernierChoix = sem;
     etat.selection = choix;
     if (choix.length) log(etat, now, `Pépites de la semaine : ${choix.map((c) => `${c.symbole} (${fmtPct(c.hausse30j)} sur 30 j)`).join(', ')}.`);

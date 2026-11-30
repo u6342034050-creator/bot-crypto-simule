@@ -11,6 +11,7 @@ Il tourne tout seul sur GitHub toutes les 30 minutes, gratuitement, avec les vra
   (« acheter quand ça chute », mais seulement les vraies soldes) ; garde-fou s'il tombe encore 20 points plus bas.
 - **Pépites (20 %)** : chaque lundi, les 3 cryptos (hors Bitcoin/Ethereum, hors stablecoins) qui montent le plus sur 30 jours
   parmi les 40 plus échangées en euros sur Kraken. Seulement quand le Bitcoin est au-dessus de sa moyenne 50 jours.
+  Une pépite déjà achetée est gardée tant qu'elle reste dans les 8 meilleures (on laisse courir les gagnants).
 - Une ligne n'est retouchée que si elle s'écarte de plus de 25 % de sa cible (pour limiter les frais).
 - Frais Kraken (0,40 %) et écart de prix simulés pour des résultats honnêtes.
 
@@ -22,7 +23,11 @@ Il tourne tout seul sur GitHub toutes les 30 minutes, gratuitement, avec les vra
 | Ancienne méthode (petites cryptos en momentum) | −80 % | −83 % |
 | Bitcoin acheté et gardé | −30 % | −52 % |
 | Méthode du 30/11 sans rebond | +35 % | −34 % |
-| **Méthode actuelle (avec rebond)** | **+60 %** | **−33 %** |
+| Avec rebond | +60 % | −33 % |
+| **Méthode actuelle (rebond + on laisse courir les pépites gagnantes)** | **+79 %** | **−32 %** |
+
+Idées testées et écartées (moins bonnes sur ces 2 ans) : vendre quand ça a « trop monté », acheter dès −10/−15 %,
+cassures de Donchian (« Catching Crypto Trends »), ciblage de volatilité, pépites parmi les 60-80 plus échangées.
 | Noyau seul | +54 % | −29 % |
 Positif sur chacune des deux moitiés de la période. Le passé ne garantit rien pour la suite.
 

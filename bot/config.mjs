@@ -29,6 +29,8 @@ export const CONFIG = {
     reculJours: 30,              // "celles qui montent le plus sur 30 jours"
     filtreBitcoinJours: 50,      // seulement si le Bitcoin est au-dessus de sa moyenne 50 jours
     jourChoix: 1,                // lundi
+    garderSiDansTop: 8,          // ajouté le 30/11 : une pépite détenue est gardée tant qu'elle reste dans les 8 meilleures
+                                 // (« laisser courir les gagnants », moins de frais) : +79 % au lieu de +60 % sur 2 ans, mieux sur chaque moitié
     glissement: 0.003,
   },
   seuilReequilibrage: 0.25,      // on ne retouche une ligne que si elle s'écarte de plus de 25 % de sa cible
