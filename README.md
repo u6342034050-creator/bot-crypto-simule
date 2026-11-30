@@ -21,9 +21,13 @@ Onglet **Actions** → **Bot crypto (simulation)** → **Run workflow** → indi
 ## Réglages
 Tout est dans `bot/config.mjs`.
 
-## Argent réel
-Désactivé. Voir `bot/exchange.mjs` : il faudra un exchange régulé, une clé API sans droit de retrait,
-deux confirmations dans les secrets GitHub et un plafond. On le construira ensemble avant d'y mettre un euro.
+## Argent réel (Kraken) — ÉTEINT
+Code prêt dans `bot/reel.mjs` et `bot/kraken.mjs`, mais il ne s'allume que si Chris pose lui-même tous ces secrets GitHub
+(Settings → Secrets and variables → Actions) :
+`KRAKEN_API_KEY`, `KRAKEN_API_SECRET` (clé SANS droit de retrait), `PLAFOND_REEL` (euros max), `MODE=reel`,
+`CONFIRMATION_REEL=JE_COMPRENDS_LES_RISQUES`, et si l'interrupteur de l'onglet Crypto est sur « Réel ».
+Le bot ne dépense jamais plus que le plafond, n'utilise que les euros du compte et ne vend que ce qu'il a acheté.
+Le portefeuille fictif continue en parallèle pour comparer.
 
 ## Liaison avec l'onglet Crypto du centre financier
 Sans clé : le bot lit les versements sur https://centre-financier.vercel.app/api/bot/crypto/public et publie son état dans `docs/data/centre.json` (même format que le POST de l’app).

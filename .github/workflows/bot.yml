@@ -33,6 +33,9 @@ jobs:
           MODE: ${{ secrets.MODE }}
           CONFIRMATION_REEL: ${{ secrets.CONFIRMATION_REEL }}
           CENTRE_FINANCIER_CLE: ${{ secrets.CENTRE_FINANCIER_CLE }}
+          KRAKEN_API_KEY: ${{ secrets.KRAKEN_API_KEY }}
+          KRAKEN_API_SECRET: ${{ secrets.KRAKEN_API_SECRET }}
+          PLAFOND_REEL: ${{ secrets.PLAFOND_REEL }}
         run: node bot/run.mjs
       - name: Sauvegarder le portefeuille
         run: |

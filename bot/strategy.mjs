@@ -78,7 +78,7 @@ export function deposer(etat, montant, now, prixBtc, note = 'dépôt') {
 }
 
 // Un passage du bot (toutes les 30 minutes)
-export function passage(etat, marches, now, executer, autorises = null) {
+export async function passage(etat, marches, now, executer, autorises = null) {
   const prix = Object.fromEntries(marches.map((c) => [c.id, c.current_price]));
   const parId = Object.fromEntries(marches.map((c) => [c.id, c]));
   const btc = parId.bitcoin;
@@ -102,12 +102,14 @@ export function passage(etat, marches, now, executer, autorises = null) {
     else if ((now - Date.parse(p.date)) / H > CONFIG.vente.joursSansProgres * 24 && gain < CONFIG.vente.progresMin)
       raison = `rien de bon depuis ${CONFIG.vente.joursSansProgres} jours, on libère la place`;
     if (raison) {
-      const r = executer({ cote: 'vente', id, quantite: p.quantite, prix: px, glissement: p.glissement });
+      let r;
+      try { r = await executer({ cote: 'vente', id, symbole: p.symbole, quantite: p.quantite, prix: px, glissement: p.glissement }); }
+      catch (e) { log(etat, now, `Vente de ${p.nom} impossible pour l'instant : ${e.message}`); continue; }
       const recu = r.montantNet;
       etat.cash += recu;
       etat.fraisTotal += r.frais;
       const resultat = recu - p.cout;
-      etat.trades.unshift({ t: new Date(now).toISOString(), idOrdre: `vente-${now}-${id}`, cote: 'vente', id, symbole: p.symbole, nom: p.nom, categorie: p.categorie, prix: r.prixExecute, quantite: p.quantite, montant: recu, frais: r.frais, resultat, resultatPct: resultat / p.cout, raison });
+      etat.trades.unshift({ t: new Date(now).toISOString(), idOrdre: r.idOrdre || `vente-${now}-${id}`, cote: 'vente', id, symbole: p.symbole, nom: p.nom, categorie: p.categorie, prix: r.prixExecute, quantite: r.quantiteVendue ?? p.quantite, montant: recu, frais: r.frais, resultat, resultatPct: resultat / p.cout, raison });
       log(etat, now, `Vente de ${p.nom} (${p.symbole.toUpperCase()}) : ${resultat >= 0 ? 'gain' : 'perte'} de ${fmtEur(resultat)}. Raison : ${raison}.`);
       etat.cooldown[id] = new Date(now + CONFIG.cooldownH * H).toISOString();
       delete etat.positions[id];
@@ -150,14 +152,17 @@ export function passage(etat, marches, now, executer, autorises = null) {
       if (cat.nom === 'petite') montant = Math.min(montant, total * CONFIG.maxPetites - exposePetites);
       montant = Math.min(montant, etat.cash - total * CONFIG.reserveMin);
       if (montant < 50) continue;
-      const r = executer({ cote: 'achat', id: c.id, montant, prix: c.current_price, glissement: cat.glissement });
+      let r;
+      try { r = await executer({ cote: 'achat', id: c.id, symbole: c.symbol, montant, prix: c.current_price, glissement: cat.glissement }); }
+      catch (e) { log(etat, now, `Achat de ${c.name} impossible : ${e.message}`); continue; }
+      if (r.coutTotal != null) montant = r.coutTotal; // en réel : le montant vraiment dépensé
       etat.cash -= montant;
       etat.fraisTotal += r.frais;
       const p = { id: c.id, symbole: c.symbol, nom: c.name, categorie: cat.nom, rang: c.market_cap_rank, date: new Date(now).toISOString(), prixAchat: r.prixExecute, quantite: r.quantite, cout: montant, plusHaut: r.prixExecute, dernierPrix: c.current_price, stopLoss: r.prixExecute * (1 - cat.stopLoss), glissement: cat.glissement };
       etat.positions[c.id] = p;
       const a = analyser(c);
       const raison = `tendance forte : ${fmtPct(a.d7)} sur 7 jours, ${fmtPct(a.d30)} sur 30 jours`;
-      etat.trades.unshift({ t: p.date, idOrdre: `achat-${now}-${c.id}`, cote: 'achat', id: c.id, symbole: c.symbol, nom: c.name, categorie: cat.nom, prix: r.prixExecute, quantite: r.quantite, montant, frais: r.frais, raison });
+      etat.trades.unshift({ t: p.date, idOrdre: r.idOrdre || `achat-${now}-${c.id}`, cote: 'achat', id: c.id, symbole: c.symbol, nom: c.name, categorie: cat.nom, prix: r.prixExecute, quantite: r.quantite, montant, frais: r.frais, raison });
       log(etat, now, `Achat de ${c.name} (${c.symbol.toUpperCase()}) pour ${fmtEur(montant)}, crypto ${cat.nom}. Raison : ${raison}. Stop-loss à -${Math.round(cat.stopLoss * 100)} %.`);
       achats++;
     }

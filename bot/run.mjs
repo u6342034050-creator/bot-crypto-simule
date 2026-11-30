@@ -1,8 +1,9 @@
 // Point d'entrée : lancé toutes les 30 minutes par GitHub Actions.
 import { readFile, writeFile } from 'node:fs/promises';
-import { CONFIG, MODE } from './config.mjs';
+import { CONFIG } from './config.mjs';
 import { etatInitial, passage, deposer } from './strategy.mjs';
-import { guichetSimulation, guichetReel } from './exchange.mjs';
+import { guichetSimulation } from './exchange.mjs';
+import { passageReel } from './reel.mjs';
 import { centreActif, lireCentre, envoyerCentre, corpsCentre } from './centre.mjs';
 
 const FICHIER = new URL('../docs/data/state.json', import.meta.url);
@@ -64,10 +65,9 @@ try { centre = await lireCentre(); } catch (e) { console.log(e.message); }
 const totalApp = centre ? (Number(centre.total_verse_eur) || (centre.versements ?? []).reduce((s, v) => s + Number(v.montant_eur || 0), 0)) : 0;
 if (centre && !etat.centreRelie && !(totalApp > 0)) centre = null; // rien de versé dans l'app : le bot garde son capital
 
-// Le mode réel exige DEUX feux verts : le réglage de Chris dans l'app ET les secrets GitHub
-const modeEffectif = MODE === 'reel' && centre?.mode_actif === 'reel' ? 'reel' : 'simulation';
-const executer = modeEffectif === 'reel' ? guichetReel() : guichetSimulation();
-etat.mode = modeEffectif;
+// Le portefeuille fictif tourne toujours (il sert d'entraînement et de comparaison)
+const executer = guichetSimulation();
+etat.mode = 'simulation';
 
 if (centre) {
   // L'argent du bot vient des versements faits dans l'app
@@ -117,30 +117,38 @@ if (CONFIG.plateforme === 'kraken' && !process.env.MARCHES_FICHIER) {
   if (liste) { etat.cryptosKraken = liste; etat.cryptosKrakenMaj = new Date(now).toISOString(); }
 }
 const autorises = CONFIG.plateforme === 'kraken' && etat.cryptosKraken ? new Set(etat.cryptosKraken) : null;
-passage(etat, data, now, executer, autorises);
-if (centre && centreActif()) {
-  try { console.log('Centre financier :', await envoyerCentre(etat)); } catch (e) { console.log(e.message); }
-}
-await writeFile(new URL('../docs/data/centre.json', import.meta.url), JSON.stringify(corpsCentre(etat, true)));
+await passage(etat, data, now, executer, autorises);
 await writeFile(FICHIER, JSON.stringify(etat, null, 1));
+await writeFile(new URL('../docs/data/resume.json', import.meta.url), JSON.stringify(resumer(etat)));
 
-// Résumé léger pour l'onglet Crypto du centre financier (argent fictif, à NE PAS additionner au patrimoine réel)
-const positions = Object.values(etat.positions).map((p) => ({
-  nom: p.nom, symbole: p.symbole.toUpperCase(), categorie: p.categorie, depuis: p.date,
-  investi: +p.cout.toFixed(2), valeur: +(p.quantite * p.dernierPrix).toFixed(2),
-  resultatPct: +((p.quantite * p.dernierPrix) / p.cout - 1).toFixed(4), stopLoss: p.stopLoss,
-}));
-const ventes = etat.trades.filter((t) => t.cote === 'vente');
-const resume = {
-  type: 'portefeuille-crypto-bot', fictif: etat.mode !== 'reel', mode: etat.mode, aCompterDansPatrimoine: false,
-  misAJour: etat.dernierPassage, debut: etat.debut, devise: 'EUR',
-  valeur: etat.valeur, especes: +etat.cash.toFixed(2), totalDepose: etat.totalDepose,
-  resultat: +(etat.valeur - etat.totalDepose).toFixed(2), resultatPct: +(etat.valeur / etat.totalDepose - 1).toFixed(4),
-  siBitcoinSeul: etat.historique.at(-1)?.btc ?? null, fraisPayes: +etat.fraisTotal.toFixed(2),
-  climatMarche: etat.climat, pauseAchatsJusqua: etat.pauseJusqua,
-  nbVentes: ventes.length, ventesGagnantes: ventes.filter((t) => t.resultat > 0).length,
-  positions, derniersTrades: etat.trades.slice(0, 30), journal: etat.messages.slice(0, 20),
-  historique: etat.historique.map(({ t, v, btc, depose }) => ({ t, v, btc, depose })),
-};
-await writeFile(new URL('../docs/data/resume.json', import.meta.url), JSON.stringify(resume));
+// Argent réel sur Kraken : seulement si Chris a allumé tous les feux verts (voir bot/reel.mjs)
+let reel = null;
+try { reel = await passageReel({ data, centre, now }); } catch (e) { console.log('Mode réel :', e.message); }
+if (reel) await writeFile(new URL('../docs/data/resume-reel.json', import.meta.url), JSON.stringify(resumer(reel)));
+await writeFile(new URL('../docs/data/centre.json', import.meta.url), JSON.stringify(corpsCentre(reel ?? etat, true)));
+
+// Résumé léger pour l'onglet Crypto du centre financier (à NE PAS additionner au patrimoine réel tant que c'est fictif)
+function resumer(e) {
+  const positions = Object.values(e.positions).map((p) => ({
+    nom: p.nom, symbole: p.symbole.toUpperCase(), categorie: p.categorie, depuis: p.date,
+    investi: +p.cout.toFixed(2), valeur: +(p.quantite * p.dernierPrix).toFixed(2),
+    resultatPct: +((p.quantite * p.dernierPrix) / p.cout - 1).toFixed(4), stopLoss: p.stopLoss,
+  }));
+  const ventes = e.trades.filter((t) => t.cote === 'vente');
+  return {
+    type: 'portefeuille-crypto-bot', fictif: e.mode !== 'reel', mode: e.mode, aCompterDansPatrimoine: e.mode === 'reel',
+    misAJour: e.dernierPassage, debut: e.debut, devise: 'EUR',
+    valeur: e.valeur, especes: +e.cash.toFixed(2), totalDepose: e.totalDepose,
+    resultat: +(e.valeur - e.totalDepose).toFixed(2), resultatPct: e.totalDepose ? +(e.valeur / e.totalDepose - 1).toFixed(4) : 0,
+    siBitcoinSeul: e.historique.at(-1)?.btc ?? null, fraisPayes: +e.fraisTotal.toFixed(2),
+    climatMarche: e.climat, pauseAchatsJusqua: e.pauseJusqua,
+    nbVentes: ventes.length, ventesGagnantes: ventes.filter((t) => t.resultat > 0).length,
+    positions, derniersTrades: e.trades.slice(0, 30), journal: e.messages.slice(0, 20),
+    historique: e.historique.map(({ t, v, btc, depose }) => ({ t, v, btc, depose })),
+  };
+}
+if (centre && centreActif()) {
+  try { console.log('Centre financier :', await envoyerCentre(reel ?? etat)); } catch (e) { console.log(e.message); }
+  await writeFile(FICHIER, JSON.stringify(etat, null, 1));
+}
 console.log(`OK : portefeuille ${etat.valeur} €, ${Object.keys(etat.positions).length} positions, climat ${etat.climat}.`);

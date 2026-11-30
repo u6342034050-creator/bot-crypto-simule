@@ -50,6 +50,3 @@ export const CONFIG = {
   exclusSymbole: ['wbtc','weth','steth','wsteth','cbbtc','cbeth','reth','weeth','ezeth','jitosol','msol','bnsol','lbtc','solvbtc','tbtc','meth','rseth','oseth','wbeth','bsc-usd','clbtc','jupsol','wbt'],
 };
 
-// Mode argent réel : DÉSACTIVÉ. Ne passe en réel que si les DEUX secrets existent
-// dans GitHub (MODE=reel et CONFIRMATION_REEL=JE_COMPRENDS_LES_RISQUES).
-export const MODE = process.env.MODE === 'reel' && process.env.CONFIRMATION_REEL === 'JE_COMPRENDS_LES_RISQUES' ? 'reel' : 'simulation';
