@@ -30,6 +30,12 @@
    "v": 10000,
    "btc": 9915.84,
    "depose": 10000
+  },
+  {
+   "t": "2026-11-30T15:32:49.161Z",
+   "v": 10000,
+   "btc": 9867.07,
+   "depose": 10000
   }
  ],
  "plusHaut": 10000,
@@ -43,14 +49,14 @@
   }
  ],
  "btcUnites": 0.1836344939033348,
- "dernierPassage": "2026-11-30T14:16:53.425Z",
+ "dernierPassage": "2026-11-30T15:32:49.161Z",
  "messages": [],
  "dernierMoisDepot": "2026-11",
  "climat": "baissier",
  "valeur": 10000,
  "cleKraken": {
   "ok": true,
-  "verifie": "2026-11-30T14:16:53.425Z",
+  "verifie": "2026-11-30T15:32:49.161Z",
   "plafond": "tout"
  },
  "tendance": {
