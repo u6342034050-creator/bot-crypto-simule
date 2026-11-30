@@ -28,6 +28,25 @@ async function marches() {
   return null;
 }
 
+// Liste des cryptos achetables en euros sur Kraken (pour que la simulation colle au réel)
+async function cryptosKraken() {
+  try {
+    const r = await fetch('https://api.kraken.com/0/public/AssetPairs', { headers: { 'user-agent': 'bot-crypto-simule' } });
+    const j = await r.json();
+    if (!r.ok || j.error?.length) throw new Error(j.error?.join(', ') || r.status);
+    const alias = { XBT: 'BTC', XDG: 'DOGE' };
+    const set = new Set();
+    for (const p of Object.values(j.result)) {
+      const [base, quote] = (p.wsname || '').split('/');
+      if (quote === 'EUR' && base && p.status !== 'delisted') set.add(alias[base] || base);
+    }
+    return set.size > 20 ? [...set] : null;
+  } catch (e) {
+    console.log('Liste Kraken indisponible :', e.message);
+    return null;
+  }
+}
+
 let etat;
 try { etat = JSON.parse(await readFile(FICHIER, 'utf8')); } catch { etat = etatInitial(now); }
 
@@ -93,7 +112,12 @@ if (centre) {
   if (depot > 0) deposer(etat, depot, now, prixBtc, 'dépôt manuel');
 }
 
-passage(etat, data, now, executer);
+if (CONFIG.plateforme === 'kraken' && !process.env.MARCHES_FICHIER) {
+  const liste = await cryptosKraken();
+  if (liste) { etat.cryptosKraken = liste; etat.cryptosKrakenMaj = new Date(now).toISOString(); }
+}
+const autorises = CONFIG.plateforme === 'kraken' && etat.cryptosKraken ? new Set(etat.cryptosKraken) : null;
+passage(etat, data, now, executer, autorises);
 if (centre && centreActif()) {
   try { console.log('Centre financier :', await envoyerCentre(etat)); } catch (e) { console.log(e.message); }
 }

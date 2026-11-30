@@ -78,7 +78,7 @@ export function deposer(etat, montant, now, prixBtc, note = 'dépôt') {
 }
 
 // Un passage du bot (toutes les 30 minutes)
-export function passage(etat, marches, now, executer) {
+export function passage(etat, marches, now, executer, autorises = null) {
   const prix = Object.fromEntries(marches.map((c) => [c.id, c.current_price]));
   const parId = Object.fromEntries(marches.map((c) => [c.id, c]));
   const btc = parId.bitcoin;
@@ -128,7 +128,7 @@ export function passage(etat, marches, now, executer) {
 
   // 3) Achats
   const candidats = marches
-    .filter(eligible)
+    .filter((c) => eligible(c) && (!autorises || autorises.has((c.symbol || '').toUpperCase())))
     .map((c) => ({ c, a: analyser(c) }))
     .filter(({ c, a }) => {
       const k = CONFIG.achat;

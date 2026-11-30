@@ -9,7 +9,7 @@ Il tourne tout seul sur GitHub toutes les 30 minutes, gratuitement, avec les vra
 - Garde-fous : 10 % max par crypto, 30 % max en petites cryptos, 20 % toujours gardés en euros,
   stop-loss sur chaque achat, prise de bénéfice automatique, pause des achats si le marché baisse
   ou si le portefeuille perd 15 % depuis son plus haut.
-- Frais (0,1 %) et écart de prix simulés, pour des résultats honnêtes.
+- Frais Kraken (0,40 %) et écart de prix simulés, et uniquement des cryptos disponibles en euros sur Kraken, pour des résultats honnêtes.
 
 ## Données
 - `docs/data/resume.json` : résumé pour l'onglet Crypto du centre financier (fictif, ne pas additionner au patrimoine réel).

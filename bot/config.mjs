@@ -21,7 +21,8 @@ export const CONFIG = {
   risqueParTrade: 0.015,         // perte max visée par trade : 1,5 % du portefeuille si le stop-loss saute
   maxPetites: 0.30,              // au plus 30 % du portefeuille en petites cryptos
   reserveMin: 0.20,              // toujours garder au moins 20 % en euros
-  fraisParOrdre: 0.001,          // 0,1 % de frais par achat ou vente (comme un exchange classique)
+  fraisParOrdre: 0.004,          // 0,40 % de frais par achat ou vente : tarif Kraken Pro pour les petits volumes (ordre au marché)
+  plateforme: 'kraken',          // le bot n'achète que des cryptos disponibles en euros sur Kraken
   disjoncteur: 0.15,             // si le portefeuille perd 15 % depuis son plus haut, pause des achats 48 h
   pauseDisjoncteurH: 48,
   maxAchatsParPassage: 2,        // le bot ne se précipite pas : 2 achats max toutes les 30 min
