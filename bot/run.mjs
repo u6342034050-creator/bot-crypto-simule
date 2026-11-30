@@ -130,15 +130,15 @@ if (!reel && process.env.KRAKEN_API_KEY && process.env.KRAKEN_API_SECRET) {
     const { soldes, soldeEur } = await import('./kraken.mjs');
     const eur = soldeEur(await soldes());
     etat.cleKraken = { ok: true, verifie: new Date(now).toISOString(), plafond: Number(process.env.PLAFOND_REEL) || null };
-    console.log(`Clé Kraken OK (lecture seule) : ${eur.toFixed(2)} € disponibles, plafond ${process.env.PLAFOND_REEL || 'non défini'}.`);
+    console.log(`Clé Kraken OK (lecture seule)${eur > 0 ? ', euros présents' : ', aucun euro sur le compte'}, plafond ${process.env.PLAFOND_REEL ? 'défini' : 'non défini'}.`); // jamais de montant dans les journaux publics
   } catch (e) {
     etat.cleKraken = { ok: false, verifie: new Date(now).toISOString(), erreur: e.message.slice(0, 200) };
     console.log('Clé Kraken refusée :', e.message);
   }
   await writeFile(FICHIER, JSON.stringify(etat, null, 1));
 }
-if (reel) await writeFile(new URL('../docs/data/resume-reel.json', import.meta.url), JSON.stringify(resumer(reel)));
-await writeFile(new URL('../docs/data/centre.json', import.meta.url), JSON.stringify(corpsCentre(reel ?? etat, true)));
+// Le portefeuille réel n'est jamais publié en clair (le dépôt est public) : il est chiffré, voir reel.mjs
+await writeFile(new URL('../docs/data/centre.json', import.meta.url), JSON.stringify(corpsCentre(etat, true)));
 
 // Résumé léger pour l'onglet Crypto du centre financier (à NE PAS additionner au patrimoine réel tant que c'est fictif)
 function resumer(e) {
@@ -161,7 +161,7 @@ function resumer(e) {
   };
 }
 if (centre && centreActif()) {
-  try { console.log('Centre financier :', await envoyerCentre(reel ?? etat)); } catch (e) { console.log(e.message); }
+  try { console.log('Centre financier :', await envoyerCentre(etat)); } catch (e) { console.log(e.message); }
   await writeFile(FICHIER, JSON.stringify(etat, null, 1));
 }
 console.log(`OK : portefeuille ${etat.valeur} €, ${Object.keys(etat.positions).length} positions, climat ${etat.climat}.`);

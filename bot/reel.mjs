@@ -6,11 +6,27 @@
 //    dans docs/data/activation.json, prise une seule fois).
 // Le bot ne dépense jamais plus que PLAFOND_REEL et ne vend que les cryptos qu'il a lui-même achetées.
 import { readFile, writeFile } from 'node:fs/promises';
+import crypto from 'node:crypto';
 import { CONFIG } from './config.mjs';
 import { etatInitial, passage, deposer } from './strategy.mjs';
 import { pairesEur, soldes, soldeEur, guichetKraken } from './kraken.mjs';
 
-const FICHIER = new URL('../docs/data/state-reel.json', import.meta.url);
+const FICHIER = new URL('../docs/data/state-reel.chiffre', import.meta.url);
+
+// Le dépôt est public : l'état réel est chiffré avec une clé tirée du secret Kraken (illisible sans lui)
+const cleChiffrement = () => crypto.createHash('sha256').update('etat-reel:' + process.env.KRAKEN_API_SECRET).digest();
+function chiffrer(obj) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', cleChiffrement(), iv);
+  const data = Buffer.concat([c.update(JSON.stringify(obj)), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), data]).toString('base64');
+}
+function dechiffrer(txt) {
+  const b = Buffer.from(txt, 'base64');
+  const d = crypto.createDecipheriv('aes-256-gcm', cleChiffrement(), b.subarray(0, 12));
+  d.setAuthTag(b.subarray(12, 28));
+  return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString());
+}
 
 const ACTIVATION = new URL('../docs/data/activation.json', import.meta.url);
 
@@ -52,7 +68,7 @@ export async function passageReel({ data, fictif, now }) {
 
   let etat;
   try {
-    etat = JSON.parse(await readFile(FICHIER, 'utf8'));
+    etat = dechiffrer(await readFile(FICHIER, 'utf8'));
   } catch {
     etat = etatInitial(now);
     Object.assign(etat, { cash: 0, totalDepose: 0, capitalDepart: 0, plusHaut: 0, depots: [], btcUnites: null });
@@ -67,6 +83,6 @@ export async function passageReel({ data, fictif, now }) {
   etat.cash = Math.min(etat.cash, eur); // jamais plus que les euros réellement présents
 
   await passage(etat, data, now, guichetKraken(paires, s), new Set(Object.keys(paires)));
-  await writeFile(FICHIER, JSON.stringify(etat, null, 1));
+  await writeFile(FICHIER, chiffrer(etat));
   return etat;
 }
