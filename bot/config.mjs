@@ -2,7 +2,7 @@
 export const CONFIG = {
   capitalDepart: 10000,          // euros fictifs au départ
   devise: 'eur',
-  depotMensuel: 500,             // euros fictifs ajoutés automatiquement le 1er de chaque mois (0 pour désactiver)
+  depotMensuel: 150,             // euros fictifs ajoutés automatiquement le 1er de chaque mois (0 pour désactiver)
 
   // Univers : les 250 plus grosses cryptos, sans les "stablecoins" ni les copies
   univers: 250,

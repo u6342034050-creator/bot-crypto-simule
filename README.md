@@ -1,6 +1,6 @@
 # Bot crypto simulé
 
-Un bot qui gère un portefeuille crypto **en argent fictif** (10 000 € au départ, +500 € fictifs chaque mois).
+Un bot qui gère un portefeuille crypto **en argent fictif** (10 000 € au départ, +150 € fictifs chaque mois).
 Il tourne tout seul sur GitHub toutes les 30 minutes, gratuitement, avec les vrais prix (CoinGecko).
 
 ## Ce que fait le bot
