@@ -1,0 +1,41 @@
+name: Bot crypto (simulation)
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'   # toutes les 30 minutes
+  workflow_dispatch:
+    inputs:
+      depot:
+        description: "Ajouter de l'argent (en euros, fictif tant que le mode réel n'est pas activé)"
+        required: false
+        default: '0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot
+  cancel-in-progress: false
+
+jobs:
+  passage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Un passage du bot
+        env:
+          DEPOT: ${{ github.event.inputs.depot }}
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          MODE: ${{ secrets.MODE }}
+          CONFIRMATION_REEL: ${{ secrets.CONFIRMATION_REEL }}
+        run: node bot/run.mjs
+      - name: Sauvegarder le portefeuille
+        run: |
+          git config user.name "bot-crypto"
+          git config user.email "bot-crypto@users.noreply.github.com"
+          git add docs/data
+          git diff --cached --quiet || (git commit -m "Passage du bot" && git pull --rebase && git push)
