@@ -1,15 +1,27 @@
 # Bot crypto simulé
 
 Un bot qui gère un portefeuille crypto **en argent fictif** (10 000 € au départ, +150 € fictifs chaque mois).
-Il tourne tout seul sur GitHub toutes les 30 minutes, gratuitement, avec les vrais prix (CoinGecko).
+Il tourne tout seul sur GitHub toutes les 30 minutes, gratuitement, avec les vrais prix de Kraken (en euros).
 
-## Ce que fait le bot
-- Regarde les 250 plus grosses cryptos (pas seulement Bitcoin et Ethereum), sans les stablecoins ni les copies.
-- Achète celles qui montent de façon régulière (tendance sur 7 et 30 jours), pas celles qui ont explosé en un jour.
-- Garde-fous : 10 % max par crypto, 30 % max en petites cryptos, 20 % toujours gardés en euros,
-  stop-loss sur chaque achat, prise de bénéfice automatique, pause des achats si le marché baisse
-  ou si le portefeuille perd 15 % depuis son plus haut.
-- Frais Kraken (0,40 %) et écart de prix simulés, et uniquement des cryptos disponibles en euros sur Kraken, pour des résultats honnêtes.
+## Ce que fait le bot (méthode depuis le 30/11/2026)
+- **Noyau (80 %)** : Bitcoin et Ethereum, chacun gardé tant qu'il est au-dessus de sa moyenne des 45 derniers jours
+  (marge de 2 %), sinon le bot se met à l'abri en euros. C'est le « suivi de tendance » des gérants professionnels :
+  on ne prédit rien, on suit le mouvement et on évite les grosses chutes.
+- **Pépites (20 %)** : chaque lundi, les 3 cryptos (hors Bitcoin/Ethereum, hors stablecoins) qui montent le plus sur 30 jours
+  parmi les 40 plus échangées en euros sur Kraken. Seulement quand le Bitcoin est au-dessus de sa moyenne 50 jours.
+- Une ligne n'est retouchée que si elle s'écarte de plus de 25 % de sa cible (pour limiter les frais).
+- Frais Kraken (0,40 %) et écart de prix simulés pour des résultats honnêtes.
+
+## Tests sur le passé (`docs/backtest/`)
+`node bot/backtest.mjs` rejoue le vrai cerveau du bot jour après jour sur 2 ans de prix réels Kraken
+(historique téléchargé par le workflow « Historique pour tests »). Résultats au 30/11/2026, sur 10 000 € :
+| | Résultat | Pire baisse |
+|---|---|---|
+| Ancienne méthode (petites cryptos en momentum) | −80 % | −83 % |
+| Bitcoin acheté et gardé | −30 % | −52 % |
+| **Méthode actuelle (80 % noyau, 20 % pépites)** | **+35 %** | **−34 %** |
+| Noyau seul | +54 % | −29 % |
+Positif sur chacune des deux moitiés de la période. Le passé ne garantit rien pour la suite.
 
 ## Données
 - `docs/data/resume.json` : résumé pour l'onglet Crypto du centre financier (fictif, ne pas additionner au patrimoine réel).

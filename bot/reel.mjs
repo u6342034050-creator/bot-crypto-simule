@@ -8,7 +8,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import crypto from 'node:crypto';
 import { CONFIG } from './config.mjs';
-import { etatInitial, passage, deposer, categorieDe } from './strategy.mjs';
+import { etatInitial, passage, deposer, migrer } from './strategy.mjs';
+import { chargerPaires } from './marche.mjs';
 import { pairesEur, soldes, soldeEur, guichetKraken } from './kraken.mjs';
 
 const FICHIER = new URL('../docs/data/state-reel.chiffre', import.meta.url);
@@ -63,27 +64,28 @@ async function decision(fictif, now) {
 }
 
 // Chris l'a demandé (30/11/2026) : au premier passage réel, le bot "adopte" les cryptos déjà présentes sur Kraken.
-// Elles deviennent des positions du bot (prix d'achat = prix du jour), qu'il pourra revendre selon ses règles.
-function adopter(etat, s, paires, data, now, plafond) {
+// Elles deviennent des positions du bot (prix d'achat = prix du jour) : il les garde si elles font partie de sa
+// stratégie (ex. Bitcoin en tendance haussière), sinon il les revend et réinvestit selon ses règles.
+function adopter(etat, s, paires, prix, now, plafond) {
   const parBase = Object.fromEntries(Object.entries(paires).map(([sym, p]) => [p.base, sym]));
   for (const [actif, qteTxt] of Object.entries(s)) {
     const sym = parBase[actif];
     const qte = Number(qteTxt);
     if (!sym || !(qte > 0)) continue; // euros, cryptos stakées (.S, .F...) ou sans paire EUR : ignorées
-    const c = data.filter((x) => (x.symbol || '').toUpperCase() === sym).sort((a, b) => (a.market_cap_rank ?? 9e9) - (b.market_cap_rank ?? 9e9))[0];
-    if (!c?.current_price) continue;
-    const valeur = qte * c.current_price;
+    const px = prix[sym]?.closes.at(-1);
+    if (!px) continue;
+    const valeur = qte * px;
     if (valeur < 5 || etat.totalDepose + valeur > plafond) continue;
-    const cat = categorieDe(c.market_cap_rank ?? 250);
-    etat.positions[c.id] = { id: c.id, symbole: c.symbol, nom: c.name, categorie: cat.nom, rang: c.market_cap_rank, date: new Date(now).toISOString(), prixAchat: c.current_price, quantite: qte, cout: valeur, plusHaut: c.current_price, dernierPrix: c.current_price, stopLoss: c.current_price * (1 - cat.stopLoss), glissement: cat.glissement, adoptee: true };
+    const cat = CONFIG.noyau.actifs.includes(sym) ? 'noyau' : 'adoptée';
+    etat.positions[sym] = { id: sym, symbole: sym, nom: sym, categorie: cat, date: new Date(now).toISOString(), prixAchat: px, quantite: qte, cout: valeur, plusHaut: px, dernierPrix: px, stopLoss: null, adoptee: true };
     etat.totalDepose += valeur;
     etat.plusHaut += valeur;
     etat.depots.push({ t: new Date(now).toISOString(), montant: valeur, note: `crypto adoptée : ${sym}` });
-    etat.messages.unshift({ t: new Date(now).toISOString(), texte: `Le bot reprend tes ${c.name} déjà présents sur Kraken.` });
+    etat.messages.unshift({ t: new Date(now).toISOString(), texte: `Le bot reprend tes ${sym} déjà présents sur Kraken.` });
   }
 }
 
-export async function passageReel({ data, fictif, now }) {
+export async function passageReel({ marche, fictif, now }) {
   if (feuxRouges().length) return null;
   const d = await decision(fictif, now);
   if (!d?.reel) return null;
@@ -92,18 +94,28 @@ export async function passageReel({ data, fictif, now }) {
   const paires = await pairesEur();
   const s = await soldes();
   const eur = soldeEur(s);
-  const prixBtc = data.find((c) => c.id === 'bitcoin')?.current_price;
+  const prixBtc = marche.paires.BTC.closes.at(-1);
+  // Prix de tout ce qui est sur le compte et de ce que détient le portefeuille réel (s'il manque au marché du jour)
+  const parBase = Object.fromEntries(Object.entries(paires).map(([sym, p]) => [p.base, sym]));
 
   let etat;
   try {
-    etat = dechiffrer(await readFile(FICHIER, 'utf8'));
+    etat = migrer(dechiffrer(await readFile(FICHIER, 'utf8')));
   } catch {
     etat = etatInitial(now);
     Object.assign(etat, { cash: 0, totalDepose: 0, capitalDepart: 0, plusHaut: 0, depots: [], btcUnites: null });
     etat.messages.unshift({ t: new Date(now).toISOString(), texte: `Mode réel allumé sur Kraken, plafond ${plafond === Infinity ? 'tous les euros du compte' : plafond + ' €'}.` });
-    if (CONFIG.adopterCryptosExistantes) adopter(etat, s, paires, data, now, plafond);
+    if (CONFIG.adopterCryptosExistantes) {
+      await chargerPaires(Object.keys(s).map((a) => parBase[a]).filter(Boolean), marche.liste ?? {}, marche.paires);
+      adopter(etat, s, paires, marche.paires, now, plafond);
+    }
   }
+  await chargerPaires(Object.keys(etat.positions), marche.liste ?? {}, marche.paires);
   etat.mode = 'reel';
+  // Mêmes pépites que le portefeuille fictif (choisies en même temps, sur les mêmes chiffres)
+  etat.selection = structuredClone(fictif.selection ?? []);
+  etat.dernierChoix = fictif.dernierChoix ?? null;
+  await chargerPaires(etat.selection.map((c) => c.symbole), marche.liste ?? {}, marche.paires);
 
   // Budget : on complète jusqu'au plafond avec les euros disponibles sur Kraken
   const manque = plafond - etat.totalDepose;
@@ -111,7 +123,7 @@ export async function passageReel({ data, fictif, now }) {
   if (manque > 0 && disponible >= 1) deposer(etat, Math.min(manque, disponible), now, prixBtc, 'budget réel sur Kraken');
   etat.cash = Math.min(etat.cash, eur); // jamais plus que les euros réellement présents
 
-  await passage(etat, data, now, guichetKraken(paires, s), new Set(Object.keys(paires)));
+  await passage(etat, marche, now, guichetKraken(paires, s));
   await writeFile(FICHIER, chiffrer(etat));
   return etat;
 }

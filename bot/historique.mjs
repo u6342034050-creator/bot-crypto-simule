@@ -2,7 +2,6 @@
 // Lancé à la main depuis GitHub (workflow "Historique pour tests"). Résultat : docs/backtest/historique.json
 import { writeFile, mkdir } from 'node:fs/promises';
 import { CONFIG } from './config.mjs';
-import { eligible } from './strategy.mjs';
 
 const UA = { 'user-agent': 'bot-crypto-simule' };
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -40,7 +39,7 @@ const vus = new Set();
 const coins = [];
 for (const c of marches.sort((a, b) => a.market_cap_rank - b.market_cap_rank)) {
   const sym = (c.symbol || '').toUpperCase();
-  if (vus.has(sym) || !parSymbole[sym] || !(eligible(c) || c.id === 'bitcoin')) continue;
+  if (vus.has(sym) || !parSymbole[sym] || !((c.total_volume ?? 0) >= 1_000_000 || c.id === 'bitcoin')) continue;
   vus.add(sym);
   await attendre(1200);
   try {
