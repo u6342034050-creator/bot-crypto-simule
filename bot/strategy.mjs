@@ -107,7 +107,7 @@ export function passage(etat, marches, now, executer) {
       etat.cash += recu;
       etat.fraisTotal += r.frais;
       const resultat = recu - p.cout;
-      etat.trades.unshift({ t: new Date(now).toISOString(), cote: 'vente', id, symbole: p.symbole, nom: p.nom, categorie: p.categorie, prix: r.prixExecute, quantite: p.quantite, montant: recu, frais: r.frais, resultat, resultatPct: resultat / p.cout, raison });
+      etat.trades.unshift({ t: new Date(now).toISOString(), idOrdre: `vente-${now}-${id}`, cote: 'vente', id, symbole: p.symbole, nom: p.nom, categorie: p.categorie, prix: r.prixExecute, quantite: p.quantite, montant: recu, frais: r.frais, resultat, resultatPct: resultat / p.cout, raison });
       log(etat, now, `Vente de ${p.nom} (${p.symbole.toUpperCase()}) : ${resultat >= 0 ? 'gain' : 'perte'} de ${fmtEur(resultat)}. Raison : ${raison}.`);
       etat.cooldown[id] = new Date(now + CONFIG.cooldownH * H).toISOString();
       delete etat.positions[id];
@@ -157,7 +157,7 @@ export function passage(etat, marches, now, executer) {
       etat.positions[c.id] = p;
       const a = analyser(c);
       const raison = `tendance forte : ${fmtPct(a.d7)} sur 7 jours, ${fmtPct(a.d30)} sur 30 jours`;
-      etat.trades.unshift({ t: p.date, cote: 'achat', id: c.id, symbole: c.symbol, nom: c.name, categorie: cat.nom, prix: r.prixExecute, quantite: r.quantite, montant, frais: r.frais, raison });
+      etat.trades.unshift({ t: p.date, idOrdre: `achat-${now}-${c.id}`, cote: 'achat', id: c.id, symbole: c.symbol, nom: c.name, categorie: cat.nom, prix: r.prixExecute, quantite: r.quantite, montant, frais: r.frais, raison });
       log(etat, now, `Achat de ${c.name} (${c.symbol.toUpperCase()}) pour ${fmtEur(montant)}, crypto ${cat.nom}. Raison : ${raison}. Stop-loss à -${Math.round(cat.stopLoss * 100)} %.`);
       achats++;
     }

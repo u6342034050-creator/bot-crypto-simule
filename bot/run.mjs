@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { CONFIG, MODE } from './config.mjs';
 import { etatInitial, passage, deposer } from './strategy.mjs';
 import { guichetSimulation, guichetReel } from './exchange.mjs';
+import { centreActif, lireCentre, envoyerCentre } from './centre.mjs';
 
 const FICHIER = new URL('../docs/data/state.json', import.meta.url);
 const now = Number(process.env.NOW_MS) || Date.now(); // NOW_MS : seulement pour les tests
@@ -36,22 +37,62 @@ if (!data) {
   process.exit(0);
 }
 
-const executer = MODE === 'reel' ? guichetReel() : guichetSimulation();
-etat.mode = MODE;
 const prixBtc = data.find((c) => c.id === 'bitcoin')?.current_price;
 
-// Dépôt mensuel automatique (le 1er du mois, ou au premier passage du mois)
-const mois = new Date(now).toISOString().slice(0, 7);
-if (!etat.dernierMoisDepot) etat.dernierMoisDepot = mois; // pas de dépôt le mois du lancement
-if (CONFIG.depotMensuel > 0 && etat.dernierMoisDepot !== mois) {
-  deposer(etat, CONFIG.depotMensuel, now, prixBtc, 'dépôt mensuel automatique');
-  etat.dernierMoisDepot = mois;
+// Liaison avec l'onglet Crypto du centre financier (si la clé est configurée)
+let centre = null;
+if (centreActif()) {
+  try { centre = await lireCentre(); } catch (e) { console.log(e.message); }
 }
-// Dépôt à la main (bouton "Ajouter de l'argent" dans GitHub)
-const depot = Number(process.env.DEPOT || 0);
-if (depot > 0) deposer(etat, depot, now, prixBtc, 'dépôt manuel');
+
+// Le mode réel exige DEUX feux verts : le réglage de Chris dans l'app ET les secrets GitHub
+const modeEffectif = MODE === 'reel' && centre?.mode_actif === 'reel' ? 'reel' : 'simulation';
+const executer = modeEffectif === 'reel' ? guichetReel() : guichetSimulation();
+etat.mode = modeEffectif;
+
+if (centre) {
+  // L'argent du bot vient des versements faits dans l'app
+  const versements = Array.isArray(centre.versements) ? centre.versements : [];
+  etat.versementsConnus ??= [];
+  if (!etat.centreRelie) {
+    const total = Number(centre.total_verse_eur) || versements.reduce((s, v) => s + Number(v.montant_eur || 0), 0);
+    if (etat.trades.length === 0 && Object.keys(etat.positions).length === 0 && total > 0) {
+      // Premier branchement, aucun trade encore : on repart des versements de l'app
+      etat.cash = total;
+      etat.totalDepose = total;
+      etat.plusHaut = total;
+      etat.depots = versements.map((v) => ({ t: v.date, montant: Number(v.montant_eur), note: v.libelle || 'versement' }));
+      etat.btcUnites = prixBtc ? total / prixBtc : null;
+      etat.historique = [];
+      etat.versementsConnus = versements.map((v) => v.id);
+      etat.messages.unshift({ t: new Date(now).toISOString(), texte: `Bot relié au centre financier : capital de ${total} € repris des versements de l'app.` });
+    } else {
+      etat.messages.unshift({ t: new Date(now).toISOString(), texte: 'Bot relié au centre financier. Ajoute un versement dans l’app pour lui donner de l’argent.' });
+    }
+    etat.centreRelie = true;
+  }
+  for (const v of versements) {
+    if (!v.id || etat.versementsConnus.includes(v.id)) continue;
+    deposer(etat, Number(v.montant_eur) || 0, now, prixBtc, v.libelle || 'versement');
+    etat.versementsConnus.push(v.id);
+  }
+} else {
+  // Sans liaison : dépôt mensuel automatique (le 1er du mois, ou au premier passage du mois)
+  const mois = new Date(now).toISOString().slice(0, 7);
+  if (!etat.dernierMoisDepot) etat.dernierMoisDepot = mois; // pas de dépôt le mois du lancement
+  if (CONFIG.depotMensuel > 0 && !etat.centreRelie && etat.dernierMoisDepot !== mois) {
+    deposer(etat, CONFIG.depotMensuel, now, prixBtc, 'dépôt mensuel automatique');
+    etat.dernierMoisDepot = mois;
+  }
+  // Dépôt à la main (bouton "Ajouter de l'argent" dans GitHub)
+  const depot = Number(process.env.DEPOT || 0);
+  if (depot > 0) deposer(etat, depot, now, prixBtc, 'dépôt manuel');
+}
 
 passage(etat, data, now, executer);
+if (centre) {
+  try { console.log('Centre financier :', await envoyerCentre(etat)); } catch (e) { console.log(e.message); }
+}
 await writeFile(FICHIER, JSON.stringify(etat, null, 1));
 
 // Résumé léger pour l'onglet Crypto du centre financier (argent fictif, à NE PAS additionner au patrimoine réel)

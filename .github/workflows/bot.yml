@@ -32,6 +32,7 @@ jobs:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
           MODE: ${{ secrets.MODE }}
           CONFIRMATION_REEL: ${{ secrets.CONFIRMATION_REEL }}
+          CENTRE_FINANCIER_CLE: ${{ secrets.CENTRE_FINANCIER_CLE }}
         run: node bot/run.mjs
       - name: Sauvegarder le portefeuille
         run: |

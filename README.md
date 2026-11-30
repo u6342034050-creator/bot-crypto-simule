@@ -24,3 +24,10 @@ Tout est dans `bot/config.mjs`.
 ## Argent réel
 Désactivé. Voir `bot/exchange.mjs` : il faudra un exchange régulé, une clé API sans droit de retrait,
 deux confirmations dans les secrets GitHub et un plafond. On le construira ensemble avant d'y mettre un euro.
+
+## Liaison avec l'onglet Crypto du centre financier
+1. Dans le centre financier : onglet Crypto → Relier le bot → Créer la clé du bot (cfbot_…).
+2. Sur GitHub : Settings → Secrets and variables → Actions → New repository secret,
+   nom `CENTRE_FINANCIER_CLE`, valeur = la clé.
+Ensuite, l'argent du bot vient des versements faits dans l'app (le dépôt mensuel automatique du bot s'arrête),
+et le bot envoie son état à chaque passage. Il ne passe en réel que si l'app ET les secrets GitHub le permettent.
