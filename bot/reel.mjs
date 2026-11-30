@@ -8,7 +8,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import crypto from 'node:crypto';
 import { CONFIG } from './config.mjs';
-import { etatInitial, passage, deposer } from './strategy.mjs';
+import { etatInitial, passage, deposer, categorieDe } from './strategy.mjs';
 import { pairesEur, soldes, soldeEur, guichetKraken } from './kraken.mjs';
 
 const FICHIER = new URL('../docs/data/state-reel.chiffre', import.meta.url);
@@ -62,6 +62,27 @@ async function decision(fictif, now) {
   return d;
 }
 
+// Chris l'a demandé (30/11/2026) : au premier passage réel, le bot "adopte" les cryptos déjà présentes sur Kraken.
+// Elles deviennent des positions du bot (prix d'achat = prix du jour), qu'il pourra revendre selon ses règles.
+function adopter(etat, s, paires, data, now, plafond) {
+  const parBase = Object.fromEntries(Object.entries(paires).map(([sym, p]) => [p.base, sym]));
+  for (const [actif, qteTxt] of Object.entries(s)) {
+    const sym = parBase[actif];
+    const qte = Number(qteTxt);
+    if (!sym || !(qte > 0)) continue; // euros, cryptos stakées (.S, .F...) ou sans paire EUR : ignorées
+    const c = data.filter((x) => (x.symbol || '').toUpperCase() === sym).sort((a, b) => (a.market_cap_rank ?? 9e9) - (b.market_cap_rank ?? 9e9))[0];
+    if (!c?.current_price) continue;
+    const valeur = qte * c.current_price;
+    if (valeur < 5 || etat.totalDepose + valeur > plafond) continue;
+    const cat = categorieDe(c.market_cap_rank ?? 250);
+    etat.positions[c.id] = { id: c.id, symbole: c.symbol, nom: c.name, categorie: cat.nom, rang: c.market_cap_rank, date: new Date(now).toISOString(), prixAchat: c.current_price, quantite: qte, cout: valeur, plusHaut: c.current_price, dernierPrix: c.current_price, stopLoss: c.current_price * (1 - cat.stopLoss), glissement: cat.glissement, adoptee: true };
+    etat.totalDepose += valeur;
+    etat.plusHaut += valeur;
+    etat.depots.push({ t: new Date(now).toISOString(), montant: valeur, note: `crypto adoptée : ${sym}` });
+    etat.messages.unshift({ t: new Date(now).toISOString(), texte: `Le bot reprend tes ${c.name} déjà présents sur Kraken.` });
+  }
+}
+
 export async function passageReel({ data, fictif, now }) {
   if (feuxRouges().length) return null;
   const d = await decision(fictif, now);
@@ -80,6 +101,7 @@ export async function passageReel({ data, fictif, now }) {
     etat = etatInitial(now);
     Object.assign(etat, { cash: 0, totalDepose: 0, capitalDepart: 0, plusHaut: 0, depots: [], btcUnites: null });
     etat.messages.unshift({ t: new Date(now).toISOString(), texte: `Mode réel allumé sur Kraken, plafond ${plafond === Infinity ? 'tous les euros du compte' : plafond + ' €'}.` });
+    if (CONFIG.adopterCryptosExistantes) adopter(etat, s, paires, data, now, plafond);
   }
   etat.mode = 'reel';
 

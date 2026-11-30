@@ -27,7 +27,8 @@ export const CONFIG = {
   // (pas plus de 5 % de perte ET au moins aussi bien que "acheter du Bitcoin et attendre").
   // Mettre null pour tout arrêter.
   activationReel: '2026-12-30T09:00:00Z',
-  perteMaxTest: 0.05,          // le bot n'achète que des cryptos disponibles en euros sur Kraken
+  perteMaxTest: 0.05,
+  adopterCryptosExistantes: true, // au passage au réel, le bot reprend les cryptos déjà sur Kraken (demande de Chris)          // le bot n'achète que des cryptos disponibles en euros sur Kraken
   disjoncteur: 0.15,             // si le portefeuille perd 15 % depuis son plus haut, pause des achats 48 h
   pauseDisjoncteurH: 48,
   maxAchatsParPassage: 2,        // le bot ne se précipite pas : 2 achats max toutes les 30 min

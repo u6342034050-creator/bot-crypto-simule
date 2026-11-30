@@ -29,7 +29,8 @@ ET si Chris a posé lui-même les secrets GitHub (Settings → Secrets and varia
 La décision est prise une seule fois et gardée dans `docs/data/activation.json`. Pour tout arrêter : `activationReel: null`
 ou supprimer le secret `PLAFOND_REEL`.
 Le bot ne dépense jamais plus que le plafond, n'utilise que les euros du compte et ne vend que ce qu'il a acheté.
-Le portefeuille fictif continue en parallèle pour comparer.
+Au passage au réel, le bot « adopte » les cryptos déjà présentes sur Kraken (demande de Chris, `adopterCryptosExistantes`)
+et peut les revendre selon ses règles. Le portefeuille fictif continue en parallèle pour comparer.
 
 ## Liaison avec l'onglet Crypto du centre financier
 Sans clé : le bot lit les versements sur https://centre-financier.vercel.app/api/bot/crypto/public et publie son état dans `docs/data/centre.json` (même format que le POST de l’app).
