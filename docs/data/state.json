@@ -3,7 +3,7 @@
  "mode": "simulation",
  "debut": "2026-11-30T09:05:18.560Z",
  "capitalDepart": 10000,
- "cash": 10000,
+ "cash": 10150,
  "positions": {},
  "trades": [],
  "historique": [
@@ -72,27 +72,43 @@
    "v": 10000,
    "btc": 10057.48,
    "depose": 10000
+  },
+  {
+   "t": "2026-12-01T00:58:22.035Z",
+   "v": 10150,
+   "btc": 10174.17,
+   "depose": 10150
   }
  ],
- "plusHaut": 10000,
+ "plusHaut": 10150,
  "fraisTotal": 0,
- "totalDepose": 10000,
+ "totalDepose": 10150,
  "depots": [
   {
    "t": "2026-11-30T09:05:18.560Z",
    "montant": 10000,
    "note": "capital de départ"
+  },
+  {
+   "t": "2026-12-01T00:58:22.035Z",
+   "montant": 150,
+   "note": "dépôt mensuel automatique"
   }
  ],
- "btcUnites": 0.1836344939033348,
- "dernierPassage": "2026-11-30T23:47:19.117Z",
- "messages": [],
- "dernierMoisDepot": "2026-11",
+ "btcUnites": 0.18638237071052177,
+ "dernierPassage": "2026-12-01T00:58:22.035Z",
+ "messages": [
+  {
+   "t": "2026-12-01T00:58:22.035Z",
+   "texte": "Dépôt de 150,00 € (dépôt mensuel automatique). Total déposé : 10 150,00 €."
+  }
+ ],
+ "dernierMoisDepot": "2026-12",
  "climat": "baissier",
- "valeur": 10000,
+ "valeur": 10150,
  "cleKraken": {
   "ok": true,
-  "verifie": "2026-11-30T23:47:19.117Z",
+  "verifie": "2026-12-01T00:58:22.035Z",
   "plafond": "tout"
  },
  "tendance": {
