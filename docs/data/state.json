@@ -132,6 +132,12 @@
    "v": 10150,
    "btc": 10346.98,
    "depose": 10150
+  },
+  {
+   "t": "2026-12-01T23:29:59.310Z",
+   "v": 10150,
+   "btc": 10230.38,
+   "depose": 10150
   }
  ],
  "plusHaut": 10150,
@@ -150,7 +156,7 @@
   }
  ],
  "btcUnites": 0.18638237071052177,
- "dernierPassage": "2026-12-01T21:45:15.369Z",
+ "dernierPassage": "2026-12-01T23:29:59.310Z",
  "messages": [
   {
    "t": "2026-12-01T08:00:31.530Z",
@@ -166,7 +172,7 @@
  "valeur": 10150,
  "cleKraken": {
   "ok": true,
-  "verifie": "2026-12-01T21:45:15.369Z",
+  "verifie": "2026-12-01T23:29:59.310Z",
   "plafond": "tout"
  },
  "tendance": {
@@ -179,12 +185,12 @@
  "rebond": {},
  "signaux": {
   "BTC": {
-   "ecartMoyenne": -0.1367,
+   "ecartMoyenne": -0.1462,
    "tendance": false,
    "rebond": false
   },
   "ETH": {
-   "ecartMoyenne": -0.1613,
+   "ecartMoyenne": -0.169,
    "tendance": false,
    "rebond": false
   }
