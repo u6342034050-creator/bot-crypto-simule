@@ -170,6 +170,19 @@ export async function passage(etat, marche, now, executer) {
   }
   for (const c of etat.selection) { cibles[c.symbole] = P.part / P.nombre; raisons[c.symbole] = `pépite de la semaine : ${fmtPct(c.hausse30j)} sur 30 jours`; }
   for (const s of veto.keys()) { delete cibles[s]; delete raisons[s]; }
+  // Une fois par jour, le bot explique dans son journal ce qu'il attend (visible dans l'appli)
+  etat.signaux = {};
+  for (const s of N.actifs) {
+    const ma = moyenneMobile(paires[s], N.moyenneJours);
+    if (ma) etat.signaux[s] = { ecartMoyenne: +(dernier(paires[s]) / ma - 1).toFixed(4), tendance: !!etat.tendance[s], rebond: !!etat.rebond?.[s] };
+  }
+  const jourIso = new Date(now).toISOString().slice(0, 10);
+  const enAttente = N.actifs.filter((s) => etat.signaux[s] && !cibles[s]);
+  if (enAttente.length && etat.dernierPointAttente !== jourIso) {
+    etat.dernierPointAttente = jourIso;
+    const R = N.rebond;
+    log(etat, now, `En attente, argent à l'abri en euros. ${enAttente.map((s) => `${s} est à ${fmtPct(etat.signaux[s].ecartMoyenne)} de sa moyenne ${N.moyenneJours} j`).join(', ')}. Achat dès qu'une crypto repasse à +${Math.round(N.bande * 100)} % au-dessus (reprise)${R ? ` ou tombe à -${Math.round(R.entree * 100)} % en dessous (rebond)` : ''}.`);
+  }
   etat.candidats = etat.selection.map((c) => ({ id: c.symbole, symbole: c.symbole, nom: c.symbole, categorie: 'pépite', d30: c.hausse30j }));
 
   // 3) Ventes (ce qui n'est plus voulu, ou trop gros) puis achats (ce qui manque)

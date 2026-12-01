@@ -120,7 +120,7 @@ function resumer(e) {
     valeur: e.valeur, especes: +e.cash.toFixed(2), totalDepose: e.totalDepose,
     resultat: +(e.valeur - e.totalDepose).toFixed(2), resultatPct: e.totalDepose ? +(e.valeur / e.totalDepose - 1).toFixed(4) : 0,
     siBitcoinSeul: e.historique.at(-1)?.btc ?? null, fraisPayes: +e.fraisTotal.toFixed(2),
-    climatMarche: e.climat, pauseAchatsJusqua: null, methode: 'noyau Bitcoin/Ethereum qui suit la tendance + pépites de la semaine', pepitesDeLaSemaine: e.selection ?? [],
+    climatMarche: e.climat, pauseAchatsJusqua: null, methode: 'noyau Bitcoin/Ethereum qui suit la tendance + pépites de la semaine', pepitesDeLaSemaine: e.selection ?? [], signaux: e.signaux ?? {},
     nbVentes: ventes.length, ventesGagnantes: ventes.filter((t) => t.resultat > 0).length,
     positions, derniersTrades: e.trades.slice(0, 30), journal: e.messages.slice(0, 20),
     historique: e.historique.map(({ t, v, btc, depose }) => ({ t, v, btc, depose })),
