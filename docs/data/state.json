@@ -138,6 +138,12 @@
    "v": 10150,
    "btc": 10230.38,
    "depose": 10150
+  },
+  {
+   "t": "2026-12-02T01:07:42.775Z",
+   "v": 10150,
+   "btc": 10247.6,
+   "depose": 10150
   }
  ],
  "plusHaut": 10150,
@@ -156,8 +162,12 @@
   }
  ],
  "btcUnites": 0.18638237071052177,
- "dernierPassage": "2026-12-01T23:29:59.310Z",
+ "dernierPassage": "2026-12-02T01:07:42.775Z",
  "messages": [
+  {
+   "t": "2026-12-02T01:07:42.775Z",
+   "texte": "En attente, argent à l'abri en euros. BTC est à -13,9 % de sa moyenne 45 j, ETH est à -16,4 % de sa moyenne 45 j. Achat dès qu'une crypto repasse à +2 % au-dessus (reprise) ou tombe à -22 % en dessous (rebond)."
+  },
   {
    "t": "2026-12-01T08:00:31.530Z",
    "texte": "En attente, argent à l'abri en euros. BTC est à -13,5 % de sa moyenne 45 j, ETH est à -15,4 % de sa moyenne 45 j. Achat dès qu'une crypto repasse à +2 % au-dessus (reprise) ou tombe à -22 % en dessous (rebond)."
@@ -172,7 +182,7 @@
  "valeur": 10150,
  "cleKraken": {
   "ok": true,
-  "verifie": "2026-12-01T23:29:59.310Z",
+  "verifie": "2026-12-02T01:07:42.775Z",
   "plafond": "tout"
  },
  "tendance": {
@@ -185,15 +195,15 @@
  "rebond": {},
  "signaux": {
   "BTC": {
-   "ecartMoyenne": -0.1462,
+   "ecartMoyenne": -0.1394,
    "tendance": false,
    "rebond": false
   },
   "ETH": {
-   "ecartMoyenne": -0.169,
+   "ecartMoyenne": -0.1636,
    "tendance": false,
    "rebond": false
   }
  },
- "dernierPointAttente": "2026-12-01"
+ "dernierPointAttente": "2026-12-02"
 }
