@@ -15,7 +15,7 @@
    "quantite": 0.08284340377666467,
    "cout": 4060,
    "plusHaut": 50329.7,
-   "dernierPrix": 43944,
+   "dernierPrix": 43834.7,
    "stopLoss": null
   },
   "ETH": {
@@ -28,7 +28,7 @@
    "quantite": 2.8663596800382845,
    "cout": 4060,
    "plusHaut": 1516.99,
-   "dernierPrix": 1337,
+   "dernierPrix": 1332.56,
    "stopLoss": null
   }
  },
@@ -866,6 +866,12 @@
    "v": 9502.79,
    "btc": 8190.39,
    "depose": 10150
+  },
+  {
+   "t": "2026-12-08T14:08:19.764Z",
+   "v": 9481.01,
+   "btc": 8170.02,
+   "depose": 10150
   }
  ],
  "plusHaut": 10498.19055896161,
@@ -884,7 +890,7 @@
   }
  ],
  "btcUnites": 0.18638237071052177,
- "dernierPassage": "2026-12-08T12:57:01.019Z",
+ "dernierPassage": "2026-12-08T14:08:19.764Z",
  "messages": [
   {
    "t": "2026-12-03T11:47:21.863Z",
@@ -921,10 +927,10 @@
  ],
  "dernierMoisDepot": "2026-12",
  "climat": "baissier",
- "valeur": 9502.79,
+ "valeur": 9481.01,
  "cleKraken": {
   "ok": true,
-  "verifie": "2026-12-08T12:57:01.019Z",
+  "verifie": "2026-12-08T14:08:19.764Z",
   "plafond": "tout"
  },
  "tendance": {
@@ -940,12 +946,12 @@
  },
  "signaux": {
   "BTC": {
-   "ecartMoyenne": -0.2667,
+   "ecartMoyenne": -0.2685,
    "tendance": false,
    "rebond": true
   },
   "ETH": {
-   "ecartMoyenne": -0.2229,
+   "ecartMoyenne": -0.2254,
    "tendance": false,
    "rebond": true
   }
