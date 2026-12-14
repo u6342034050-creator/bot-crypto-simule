@@ -1,6 +1,13 @@
 {
- "misAJour": "2026-12-12T07:13:38Z",
+ "misAJour": "2026-12-14T17:04:53Z",
  "note": "Veille quotidienne des nouvelles sur les cryptos du bot. 'ecartees' : cryptos que le bot n'achète plus (et revend) jusqu'à la date indiquée, pour une mauvaise nouvelle grave et vérifiée.",
  "ecartees": [],
- "surveillees": []
+ "surveillees": [
+  {
+   "symbole": "BTC",
+   "raison": "Des bitcoins très anciens (début de Bitcoin) bougent pour la première fois depuis des années ; aucune faille de Bitcoin confirmée. Faille signalée dans l'appli Bitcoin de Ledger (le portefeuille, pas Bitcoin lui-même).",
+   "source": "https://theblock.co/news/ecosystems/2026-12-05-414-million-of-the-earliest-bitcoin-ever-mined-started-moving-for-the-first-time-this-week-450781",
+   "depuis": "2026-12-14"
+  }
+ ]
 }
