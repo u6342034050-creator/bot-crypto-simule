@@ -2,7 +2,10 @@ name: Bot crypto (simulation)
 
 on:
   schedule:
-    - cron: '*/30 * * * *'   # toutes les 30 minutes
+    # toutes les 30 minutes, décalé de l'heure pile (moins de passages sautés par GitHub, encombré à :00 et :30)
+    - cron: '7,37 * * * *'
+    # filet de sécurité : 2 passages de plus par heure à d'autres minutes, au cas où GitHub en saute
+    - cron: '19,49 * * * *'
   workflow_dispatch:
     inputs:
       depot:
