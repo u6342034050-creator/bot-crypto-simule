@@ -15,7 +15,7 @@
    "quantite": 0.08284340377666467,
    "cout": 4060,
    "plusHaut": 50329.7,
-   "dernierPrix": 47047.8,
+   "dernierPrix": 47192.7,
    "stopLoss": null
   },
   "ETH": {
@@ -28,7 +28,7 @@
    "quantite": 2.8663596800382845,
    "cout": 4060,
    "plusHaut": 1516.99,
-   "dernierPrix": 1491.35,
+   "dernierPrix": 1512.44,
    "stopLoss": null
   }
  },
@@ -1690,9 +1690,9 @@
    "depose": 10150
   },
   {
-   "t": "2026-12-25T10:11:01.161Z",
-   "v": 10202.35,
-   "btc": 8768.88,
+   "t": "2026-12-25T10:47:21.871Z",
+   "v": 10274.8,
+   "btc": 8795.89,
    "depose": 10150
   }
  ],
@@ -1712,8 +1712,12 @@
   }
  ],
  "btcUnites": 0.18638237071052177,
- "dernierPassage": "2026-12-25T10:11:01.161Z",
+ "dernierPassage": "2026-12-25T10:47:21.871Z",
  "messages": [
+  {
+   "t": "2026-12-25T10:47:21.871Z",
+   "texte": "ETH repasse au-dessus de sa moyenne 45 jours : tendance haussière."
+  },
   {
    "t": "2026-12-03T11:47:21.863Z",
    "texte": "Achat de ETH pour 4 060,00 €. Raison : rebond : ETH est tombé -22,2 % sous sa moyenne 45 jours, on achète la chute."
@@ -1749,33 +1753,33 @@
  ],
  "dernierMoisDepot": "2026-12",
  "climat": "baissier",
- "valeur": 10202.35,
+ "valeur": 10274.8,
  "cleKraken": {
   "ok": true,
-  "verifie": "2026-12-25T10:11:01.161Z",
+  "verifie": "2026-12-25T10:47:21.871Z",
   "plafond": "tout"
  },
  "tendance": {
   "BTC": false,
-  "ETH": false
+  "ETH": true
  },
  "selection": [],
  "dernierChoix": null,
  "candidats": [],
  "rebond": {
   "BTC": true,
-  "ETH": true
+  "ETH": false
  },
  "signaux": {
   "BTC": {
-   "ecartMoyenne": -0.0629,
+   "ecartMoyenne": -0.0601,
    "tendance": false,
    "rebond": true
   },
   "ETH": {
-   "ecartMoyenne": 0.0074,
-   "tendance": false,
-   "rebond": true
+   "ecartMoyenne": 0.0213,
+   "tendance": true,
+   "rebond": false
   }
  },
  "dernierPointAttente": "2026-12-03"
