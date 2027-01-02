@@ -3,7 +3,7 @@
  "mode": "simulation",
  "debut": "2026-11-30T09:05:18.560Z",
  "capitalDepart": 10000,
- "cash": 2180,
+ "cash": 6171.400817055483,
  "positions": {
   "BTC": {
    "id": "BTC",
@@ -15,24 +15,27 @@
    "quantite": 0.08284340377666467,
    "cout": 4060,
    "plusHaut": 50329.7,
-   "dernierPrix": 44606.7,
-   "stopLoss": null
-  },
-  "ETH": {
-   "id": "ETH",
-   "symbole": "ETH",
-   "nom": "ETH",
-   "categorie": "noyau",
-   "date": "2026-12-03T11:47:21.863Z",
-   "prixAchat": 1410.7650299999998,
-   "quantite": 2.8663596800382845,
-   "cout": 4060,
-   "plusHaut": 1549.25,
-   "dernierPrix": 1448.42,
+   "dernierPrix": 43883.3,
    "stopLoss": null
   }
  },
  "trades": [
+  {
+   "t": "2027-01-02T15:42:29.146Z",
+   "idOrdre": "vente-1798904549146-ETH",
+   "cote": "vente",
+   "id": "ETH",
+   "symbole": "ETH",
+   "nom": "ETH",
+   "categorie": "noyau",
+   "prix": 1398.090605,
+   "quantite": 2.8663596800382845,
+   "montant": 3991.4008170554825,
+   "frais": 16.029722156849328,
+   "resultat": -68.59918294451745,
+   "resultatPct": -0.016896350478945187,
+   "raison": "tendance baissière : on se met à l’abri en euros"
+  },
   {
    "t": "2026-12-03T11:47:21.863Z",
    "idOrdre": "achat-1796298441863-ETH",
@@ -1880,10 +1883,16 @@
    "v": 10027.06,
    "btc": 8457.03,
    "depose": 10300
+  },
+  {
+   "t": "2027-01-02T15:42:29.146Z",
+   "v": 9806.84,
+   "btc": 8319.88,
+   "depose": 10300
   }
  ],
  "plusHaut": 10648.19055896161,
- "fraisTotal": 32.480000000000004,
+ "fraisTotal": 48.509722156849335,
  "totalDepose": 10300,
  "depots": [
   {
@@ -1903,8 +1912,20 @@
   }
  ],
  "btcUnites": 0.1895909268602544,
- "dernierPassage": "2027-01-02T09:19:41.660Z",
+ "dernierPassage": "2027-01-02T15:42:29.146Z",
  "messages": [
+  {
+   "t": "2027-01-02T15:42:29.146Z",
+   "texte": "Vente de ETH : perte de -68,60 € (-1,7 %). Raison : tendance baissière : on se met à l’abri en euros."
+  },
+  {
+   "t": "2027-01-02T15:42:29.146Z",
+   "texte": "En attente, argent à l'abri en euros. ETH est à -2,8 % de sa moyenne 45 j. Achat dès qu'une crypto repasse à +2 % au-dessus (reprise) ou tombe à -22 % en dessous (rebond)."
+  },
+  {
+   "t": "2027-01-02T15:42:29.146Z",
+   "texte": "ETH passe sous sa moyenne 45 jours : tendance baissière, on se met à l'abri en euros."
+  },
   {
    "t": "2027-01-01T03:42:46.255Z",
    "texte": "Dépôt de 150,00 € (dépôt mensuel automatique). Total déposé : 10 300,00 €."
@@ -1948,7 +1969,7 @@
  ],
  "dernierMoisDepot": "2027-01",
  "climat": "baissier",
- "valeur": 10027.06,
+ "valeur": 9806.84,
  "cleKraken": {
   "ok": true,
   "verifie": "2026-12-30T07:25:20.347Z",
@@ -1956,7 +1977,7 @@
  },
  "tendance": {
   "BTC": false,
-  "ETH": true
+  "ETH": false
  },
  "selection": [],
  "dernierChoix": null,
@@ -1967,15 +1988,15 @@
  },
  "signaux": {
   "BTC": {
-   "ecartMoyenne": -0.0617,
+   "ecartMoyenne": -0.0766,
    "tendance": false,
    "rebond": true
   },
   "ETH": {
-   "ecartMoyenne": 0.006,
-   "tendance": true,
+   "ecartMoyenne": -0.0277,
+   "tendance": false,
    "rebond": false
   }
  },
- "dernierPointAttente": "2026-12-03"
+ "dernierPointAttente": "2027-01-02"
 }
